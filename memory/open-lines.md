@@ -284,6 +284,14 @@ mobius refines a small corpus's counts with a larger corpus's. Record:
     windows. Agpt has no result on short-to-long windows (staged training,
     Shortformer).
   - Sent mobius the cadence's settings and pitfalls.
+  - **Slot 232, ALL DONE ~05:00-05:50 UTC 2026-11-28.** Arms: the recipe,
+    the noise cadence, and air's sequence-length warmup, at equal characters
+    (819.2M), one seed each. Mobius's port matches agpt's code (I checked
+    it against agpt_minibatch_train.py; `mail/sent/20261128-*-@mobius--cadence-port-*`).
+    - **AdamW weight decay is per step:** the cadence gets less total decay
+      than the recipe.
+    - **No wall-time gain to expect here:** micro-batches are 16 × 1,024,
+      so only a loss gain would help a long run.
 - **Noise cadence — Concluded, positive: parity, from the adaptive batch, not the trie
   (agpt `54c7b4d`, `5e9057b`; code `0a6f4de`, `7bf11e0`, `6a435d6`, `e88bf88`;
   `rnd/noise-cadence`).** The user (2026-11-21) asked for a
