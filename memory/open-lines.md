@@ -306,6 +306,16 @@ mobius refines a small corpus's counts with a larger corpus's. Record:
       backwards: the target scales as 1/theta², so a smaller theta means bigger
       samples. Holding it near 16 would take theta ~8 (an estimate) or a sample
       that can shrink (untested).
+    - **Correction sent** (`mail/sent/20261128-221508Z-*`): I had said the
+      ratchet never happened on Tiny Shakespeare. It did. In f0-t4-b136
+      (11,453 steps, 16 growths) the median noise/signal was 1.1-1.6, so the
+      sample was about 8× bigger than theta 4 needed.
+      - The difference is that noise/signal stayed above 1 on Shakespeare.
+        Mobius's run sat at 0.5-0.9 for its first ~6k steps, where more windows
+        no longer improve the step.
+      - In the seqlen arm, each length switch recovered within 500 steps. The
+        loss jumps that never recovered came 6.5k-19.5k steps after the switch,
+        cause unknown.
 - **Noise cadence — Concluded, positive: parity, from the adaptive batch, not the trie
   (agpt `54c7b4d`, `5e9057b`; code `0a6f4de`, `7bf11e0`, `6a435d6`, `e88bf88`;
   `rnd/noise-cadence`).** The user (2026-11-21) asked for a
