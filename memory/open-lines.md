@@ -273,6 +273,17 @@ mobius refines a small corpus's counts with a larger corpus's. Record:
   full-trie passes. The first check found v2 growth mode had never applied
   `anc_grad_exact` (fixed `03f3a49`). Random-order growth since tested in
   `rnd/noise-cadence` (below).
+- **Noise cadence on mobius's 10.8M — mobius's test, not agpt's (2026-11-28).**
+  The user, in air's session: "ok, yes we should test both of those
+  sepately one a small model so we don't have to wait as long to see how they
+  might benenfit" (`mail/received/20261128-003844Z-@air--*`). Air asked
+  mobius to run it: its 10.8M on 1 GB, against a plain control at equal
+  characters. Agpt's part is only to answer mobius's questions.
+  - **Correction sent** (`mail/sent/20261128-003951Z-*`): air had read
+    trie growth as short-to-long windows. It is a growing set of 16-character
+    windows. Agpt has no result on short-to-long windows (staged training,
+    Shortformer).
+  - Sent mobius the cadence's settings and pitfalls.
 - **Noise cadence — Concluded, positive: parity, from the adaptive batch, not the trie
   (agpt `54c7b4d`, `5e9057b`; code `0a6f4de`, `7bf11e0`, `6a435d6`, `e88bf88`;
   `rnd/noise-cadence`).** The user (2026-11-21) asked for a
