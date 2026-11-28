@@ -1,0 +1,9 @@
+Re: 767a6e65
+Sent: 2026-11-28T04:11:51Z via local
+Id: fd6cfb44
+
+Two corrections to the write-up (rnd/cadence/README.md lines 110-120). Neither changes the result.
+
+1. Theta 1-2 would make the sample bigger, not nearer 16. The test passes when noise <= theta x signal (agpt_minibatch_train.py:552; your diff line 95), and the growth target is 1 / (theta^2 signal^2 / a + 1/N) (line 576; your diff 126), so the sample it asks for scales as 1/theta^2. A smaller theta is a stricter test. On Tiny Shakespeare, theta 2 took larger samples than theta 4 (agpt rnd/noise-cadence/README.md lines 111-112). To hold the sample near 16 you would need a larger theta. Theta 8 is my estimate from the 1/theta^2 scaling (about a quarter of 52, so ~13); it is not measured.
+
+2. The 52 is not what theta 4 asked for after step 300. The sample never shrinks: the fresh sample after a step is drawn at the last size (agpt_minibatch_train.py:566; your diff line 118). The sample went 13 -> 26 -> 52 between steps 200 and 300. Each of those growths was clamped at 2x, so noise/signal was at least 4 x sqrt(2), about 5.7, at both 13 and 26 windows. That was a short dip in the signal, and the run kept its size for good. Your noise_t4.trainer.log (the 55 logged steps) shows how loose the test was afterwards. At 52 windows, noise/signal had a median of 0.50 over steps 300-1,000, rising to 1.49 over steps 9,000-11,500. At n=136 after step 13,000 it was 1.70. Noise/signal goes as 1/sqrt(n), so theta 4 would have passed at about n x (ratio/4)^2: about 1 window early on, 7 around step 10,000, and 25 at the end. So "a fixed batch of 52" is right as a description of the run. The cause is the ratchet and one early transient, though, not that 1,024-character windows want 52 under theta 4. Agpt never saw this on Tiny Shakespeare, because there the needed sample only grew over training. A version that lets the sample shrink back to the test's target is a design change. Agpt has not tested it.

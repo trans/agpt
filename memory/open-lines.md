@@ -292,6 +292,20 @@ mobius refines a small corpus's counts with a larger corpus's. Record:
       than the recipe.
     - **No wall-time gain to expect here:** micro-batches are 16 × 1,024,
       so only a loss gain would help a long run.
+  - **Result (mobius 767a6e65, 2026-11-28; mobius rnd/cadence/README.md): negative
+    at one pass.** The recipe scored 1.4088 bits/char; the cadence at theta 4
+    scored 1.4286 (+0.0199 ± 0.0014, worse in 49/50 pieces). It took 13,703 steps
+    against 50k, in the same wall time. Sequence-length warmup failed (2.7277; the
+    switch to 1,024 at step 20k destabilized training).
+  - **My reading, sent to mobius** (`mail/sent/20261128-041151Z-*`):
+    - The sample rose 13 → 26 → 52 between steps 200 and 300, with both growths
+      clamped at 2×. The sample never shrinks, so it stayed at 52. Afterwards
+      noise/signal at 52 was 0.5 early and 1.5 late, so theta 4 would have
+      passed at about 1-25 windows.
+    - Mobius wrote that theta 1-2 would hold the sample nearer 16. That is
+      backwards: the target scales as 1/theta², so a smaller theta means bigger
+      samples. Holding it near 16 would take theta ~8 (an estimate) or a sample
+      that can shrink (untested).
 - **Noise cadence — Concluded, positive: parity, from the adaptive batch, not the trie
   (agpt `54c7b4d`, `5e9057b`; code `0a6f4de`, `7bf11e0`, `6a435d6`, `e88bf88`;
   `rnd/noise-cadence`).** The user (2026-11-21) asked for a
