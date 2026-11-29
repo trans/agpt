@@ -138,6 +138,13 @@ already leans this way, but weakly (last 4: 0.434, first 4: 0.506, random 0.612)
 - **The prefix tree organizes the computation only.** Windows that share a long prefix get
   no closer in representation. The prefix trie's sharing (what AGPT exploits) and the
   model's representation (the suffix tree) are orthogonal.
-- **Not done.** A smoothed six-gram (e.g. Kneser–Ney) built straight from the tree, scored
-  against this model on the held-out text. If it ties, this model adds only its smoothing
-  to the tree. Not checked here: larger models, which reach further.
+- **Against Kneser–Ney, from the record (not rerun).** `rnd/kn-shakespeare-baseline`:
+  KenLM KN on Tiny Shakespeare plateaus at order 7 (4.114 per-token PPL; orders 6–12 at
+  4.11–4.14, order 5 4.34). That README says the figure is not strictly comparable with
+  canonical byte PPL (token handling, another split), but the gap is wide: this model
+  scores 4.854 and the best attention run on record 4.45. So the small model is a worse
+  smoothed six-gram than Kneser–Ney built from the same counts. Larger AGPT models beat KN
+  narrowly (`rnd/scale-vs-kn`: L=6 3.75 against KN order 6 3.96, legacy PPL, with 3× the
+  context). Mobius beat KN on PG-19 with evidence from past the character n-gram (unit
+  orders: 1.9300 against 1.9647 bits/char at 50M, mobius `4e454b0`). In both cases the
+  gain over the tree's own smoothing came with longer reach.
