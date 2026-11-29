@@ -262,6 +262,19 @@ mobius refines a small corpus's counts with a larger corpus's. Record:
       self-contained. It imports imm's `scripts/transformer_baseline.py` and
       `imm/data.py` (last changed at imm `43057d9`), so their hashes go into
       each run's JSON.
+- **The user's reading for the paper (2026-11-29).** "The network only has the corpus
+  to learn from ... if there are more statistics to be had from the corpus, then I'd
+  sure like to know what they are. Otherwise the tree has all the usable information
+  there is, and utilizing it remains the gap."
+  - **Agreed, as AGPT's own theorem.** A window model's loss and gradient depend on
+    the corpus only through the depth-T tree's counts, so inside the window the tree
+    is a sufficient statistic. What a model adds is its rule for thin counts, an
+    assumption rather than information. On Tiny Shakespeare, KN's rule (4.11) beats
+    the d64/L2 network's (4.85).
+  - **Statistics the tree lacks lie past literal strings:** longer units (mobius's
+    unit orders, the first win over KN); the document's own history (dynamic eval;
+    recency); and patterns with variables (copying "A B ... A -> B", names, quotes,
+    rhyme), whose instances are unique strings.
 - **Where the model keeps the suffix tree — Concluded 2026-11-29 (agpt `ec42ae1`,
   `rnd/tree-in-weights`, CPU).** The user asked how the model represents the tree.
   Their word on my three proposed checks was "worth doing".
