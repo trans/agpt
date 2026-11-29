@@ -1,0 +1,220 @@
+---
+title: Sharing against update count, as formulas
+kind: diagnostic
+status: concluded
+outcome: positive
+question: >-
+  The user (2026-11-29, via @air): "see if it can figure out how updates count correlates to
+  gradient sharing mathematically -- they are opposed." What is the trade-off between the
+  number of updates a pass makes and how much of the trie's gradient sharing its steps keep,
+  stated as formulas rather than read off runs?
+answer: >-
+  Yes, they are opposed, in two places. (1) Counting, exact: with S steps a pass, a context
+  seen N(v) times can share only within a step, so every plan keeps at least
+  sum_v max(N(v) - S, 0) of the trie's saving and random batches keep
+  sum_v [N(v) - S(1 - (1 - 1/S)^N(v))] (air's formula). The latter predicts one-pass-gap's
+  simulated plan costs to 0.1% (15.974M positions against 15.98M at 12,675 steps; 14.886M
+  against 14.89M; 12.721M against 12.72M). Each extra update per pass gives up about one
+  shared evaluation for every context seen more than S times (the slope is the expected
+  number of contexts one step holds twice or more). On Tiny Shakespeare at T=16 the floor is
+  46% of the saving at 65 steps, 21% at 1,463 and 8.5% at 12,675, where only 31 contexts are
+  seen more than S times. (2) Step quality, a bound: sharing above the floor needs a
+  context's occurrences in fewer steps than random gives them, and that raises the step
+  noise. Under one stated assumption, a context kept in D steps adds at least
+  N^2 (1/D - 1/S) to the pass's noise energy, against about N for random placement, so
+  keeping it whole multiplies its share by about N; each extra shared copy costs the square
+  of the copies per step. With McCandlish et al.'s (2018) model of a step's worth,
+  1/(1 + deff * B_noise / B), updates pay until the batch reaches the noise scale (about
+  250 to 3,800 windows over a run here, from agpt's cadence log, so a knee near 300-4,000
+  steps a pass, consistent with the record's ~1,500). Past the knee a pass's progress is
+  divided by deff, so sharing kept by grouping costs step quality directly. The size of
+  that cost depends on per-context gradient effects that are not measured here.
+headline:
+- label: trie positions a pass, random batches of 12,675 steps, formula (measured 15.98M)
+  metric: millions of positions, Tiny Shakespeare T=16 every start
+  value: 15.974
+- label: share of the trie's saving every plan must keep at 12,675 steps (the floor)
+  metric: fraction of the full trie's saving
+  value: 0.0851
+- label: share kept by random batches at 12,675 steps
+  metric: fraction of the full trie's saving
+  value: 0.1217
+opened: 2026-11-29
+updated: 2026-11-29
+code: main
+eval: none
+family: attention
+tags: [sharing, update-count, trie, noise-scale, batch-size, theory]
+related: [one-pass-gap, noise-cadence, trie-growth]
+---
+
+# Sharing against update count, as formulas
+
+The user asked (2026-11-29, through @air, `.ai/mail/received/20261129-020248Z-@air--*`)
+for the relation between how many updates a pass makes and how much of the trie's
+gradient sharing the steps keep: "they are opposed." This is the derivation, checked on the
+CPU against what `rnd/one-pass-gap` measured. The counting part is exact. The cost part is
+a bound under one stated assumption, and its constant is not measured. No model was
+trained.
+
+`sharing.py` computes every number below from the corpus (`sharing.json`; CPU, 0.4 GB, a
+few seconds). The corpus is one-pass-gap's: the canonical Tiny Shakespeare split's
+training text, every window start, T = 16.
+
+## Notation
+
+- W windows a pass (1,059,617), each with T = 16 events (predictions), so P = W·T =
+  16,953,872 events.
+- A context v is a window prefix of length 1–16. N(v) is the number of windows that start
+  with it. There are V = 8,902,737 distinct contexts and sum_v N(v) = P.
+- A trie trainer computes each context once per step that holds it. If a plan's S steps
+  hold v in D(v) of them, the pass computes C = sum_v D(v) positions.
+- The sharing kept is sigma = P - C = sum_v (N(v) - D(v)). The full trie (one step) keeps
+  P - V = 8,051,135. "Sharing kept" below is sigma / (P - V), as in one-pass-gap.
+- F(n) = the number of contexts with N(v) >= n (the count spectrum).
+
+## 1. Random batches: air's formula, checked
+
+W windows are cut at random into S equal steps of B = W/S. The chance that none of v's
+N(v) windows lands in a given step is (1 - 1/S)^N(v), close to e^(-N/S). So
+
+    E D(v) = S (1 - (1 - 1/S)^N(v)),    E C(S) = sum_v S (1 - (1 - 1/S)^N(v)).
+
+This is @air's formula. One-pass-gap measured C by building the plans and counting
+(`trie_plan.plan_cost`). The formula, from the counts alone:
+
+| Steps a pass S | Windows a step | Formula | Measured (one-pass-gap) | Sharing kept |
+|---:|---:|---:|---:|---:|
+| 65 | 16,302 | 12.721M | 12.72M | 52.6% |
+| 1,463 | 724 | 14.886M | 14.89M | 25.7% |
+| 12,675 | 84 | 15.974M | 15.98M | 12.2% |
+
+## 2. The floor, and the exact sense of "opposed"
+
+A context can be computed in at most min(N(v), S) steps: it has no more than N(v)
+occurrences to spread, and there are only S steps. So **every** plan with S steps keeps
+at least
+
+    sigma_floor(S) = sum_v max(N(v) - S, 0) = sum_{n > S} F(n),
+
+the area under the count spectrum above S. Going from S to S+1 steps lowers the floor by
+F(S+1), the number of contexts seen more than S times. Random batches fall at nearly the
+same rate:
+
+    d sigma_rand / dS = - sum_v Pr[Poisson(N(v)/S) >= 2],
+
+the expected number of contexts that one step holds twice or more. Adding a step to the
+pass gives up one step's worth of duplicates.
+
+| S | Floor kept | Random kept | Contexts seen > S times | Random slope (positions per added step) |
+|---:|---:|---:|---:|---:|
+| 65 | 46.1% | 52.6% | 13,040 | 12,854 |
+| 518 | 28.2% | 33.5% | 1,067 | 1,229 |
+| 1,463 | 21.2% | 25.7% | 371 | 388 |
+| 8,279 | 10.7% | 14.5% | 51 | 56 |
+| 12,675 | 8.5% | 12.2% | 31 | 34 |
+| 65,000 | 1.5% | 4.8% | 2 | 4 |
+
+Random batches sit 4–7 points above the floor, from chance clumps of rarer contexts. Most
+of what they keep comes from the few contexts seen more than S times: 91% of it at 65
+steps and 77% at 12,675. This makes the 2026-11-15 reading exact ("sharing needs a
+context's occurrences in one step, which with S steps a pass mostly happens for contexts
+with N(v) > S"). The count spectrum falls steeply, so the loss per added update is large
+at small S and small at large S. Where the saving sits in depth (`saving_by_depth`):
+depths 1–4 hold 13% each, depth 8 6%, depth 12 1.4%, depth 16 0.4%.
+
+## 3. Sharing above the floor costs step noise (a bound)
+
+To keep more than the floor at a given S, a plan must put a context's occurrences in fewer
+steps than min(N(v), S): it has to clump them. Here is what clumping does to a step.
+
+Write each event's gradient at the current weights as g_i = G + u_v + e_i. G is the full
+gradient, u_v the mean of (g - G) over context v's events (the part every occurrence of v
+shares), and e_i the rest (mostly the target's part). With k_s(v) copies of v in step s of
+B events, the step's error from the shared parts is
+
+    (1/B) sum_v (k_s(v) - N(v)/S) u_v        (since sum_v N(v) u_v = 0).
+
+**Assumption A:** the u_v of distinct contexts are uncorrelated. Under it, the pass's noise
+energy from the shared parts is (1/B^2) sum_v |u_v|^2 Q(v), where Q(v) is the dispersion of
+v's copies over the steps:
+
+    Q(v) = sum_s (k_s(v) - N(v)/S)^2.
+
+- **Random placement:** E Q(v) = N(v)(1 - 1/S).
+- **Any plan that holds v in D(v) steps:** by Cauchy-Schwarz, sum_s k_s^2 >= N^2 / D, so
+
+      Q(v) >= N(v)^2 (1/D(v) - 1/S),    with D(v) = N(v) - sigma(v).
+
+- **The bound is convex in the sharing kept at v.** Its marginal cost is
+  (N(v)/D(v))^2, the square of the copies per occupied step.
+- **Spreading a frequent context evenly** (D = S, N/S copies a step) gives Q = 0, below
+  random. A rare context with one copy per step has Q = N(1 - N/S), about random's. So
+  the floor costs no noise beyond random's.
+- **Keeping a context seen N <= S times in one step** gives Q >= N^2 (1 - 1/S), N times
+  random's.
+
+How much of the saving lies above the floor, and what keeping it costs with every context
+weighted equally (`noise_factor_keeping_them_whole` = sum N^2 / sum N over contexts seen
+at most S times; illustrative, since the real weights |u_v|^2 are not measured):
+
+| S | Saving held by contexts seen <= S times | Factor on their noise if each is kept whole |
+|---:|---:|---:|
+| 65 | 43.6% | 5.7 |
+| 1,463 | 72.0% | 63.5 |
+| 12,675 | 86.6% | 425 |
+
+Grouping by context leaves the target part e_i mostly as random placement has it, so the
+step's noise multiplier is deff = (1 - r) + r · deff_ctx. Here r is the shared parts'
+share of a random batch's noise, and it is not measured. Assumption A errs in grouping's
+favour for prefix pieces: a piece holds a context and its extensions, whose shared parts
+are positively correlated, so the true cost is higher than the bound.
+
+## 4. What a step is worth
+
+McCandlish et al. (2018, "An Empirical Model of Large-Batch Training") give the best
+SGD step's loss reduction at batch B as dL_max / (1 + B_noise / B). Here
+B_noise ~ tr(Sigma) / |G|^2 per window, the gradient noise scale. A plan whose steps carry
+deff times a random batch's noise has steps worth dL_max / (1 + deff · B_noise / B). With S
+equal steps a pass (B = W/S):
+
+    progress per pass = S · dL_max / (1 + deff · B_noise · S / W).
+
+- **Random batches (deff = 1):** progress grows about linearly in S while
+  S << W / B_noise, then levels off at W · dL_max / B_noise. The knee is S* = W / B_noise.
+- **Grouped plans:** past S* / deff, a pass's progress is divided by deff. Above the knee,
+  update count no longer helps and step quality is everything.
+
+The noise scale on this setup, as n · (noise/signal)^2 from agpt's noise-cadence run
+`f0-t4-b136-lr0-006` (median per step, by tenth of the run), was 250, 440, 536, 723, 749,
+1,219, 1,189, 1,344, 1,952 and 3,756 windows (`cadence_noise_scale`). The noise scale
+grows as the loss falls, so the knee moves from about 4,200 steps a pass early in training
+to about 280 late. That is consistent with the record's "past about 1,500 per pass what
+each step holds matters more than how many there are": random batches scored 12.56 after
+one pass at 65 steps, 5.18 at 1,463 and 4.83 at 12,675.
+
+## Together
+
+- **Counting:** the sharing a plan keeps without grouping falls with the update count, by
+  about F(S) per added step. Random batches keep 52.6% at 65 steps, 25.7% at 1,463 and
+  12.2% at 12,675, which is 25%, 12% and 6% fewer positions than without a trie.
+- **Step worth:** updates pay until the batch reaches the noise scale, near 1,500 steps a
+  pass here. There random batches still keep about a quarter of the saving at no cost.
+- **Grouping:** past the knee, sharing above the floor is bought with clumping, whose noise
+  grows as the square of the copies per step, and deff divides the pass's progress. The
+  most the trie could save in a pass is (P - V)/P = 47% of the positions. Against random
+  batches through the same trie, grouping pays only while deff < C_random / C_plan. At
+  12,675 steps, keeping 65% of the saving computes 11.71M positions against random's
+  15.97M, so it pays only if deff < 1.36. The packed plans (65%, 88%, 97% kept at 12,675 steps: 5.39, 5.86,
+  6.34 against 4.83) did not stay under that (one-pass-gap: "no point on the curve
+  pays").
+
+## Not done
+
+- **The constant in section 3.** The bound needs the per-context gradient effects
+  |u_v|^2 and the share r. Measuring them would put numbers on deff for each plan and
+  test whether noise alone explains the packed-plan curve: the plans' step gradients at
+  fixed weights against the full gradient, on the CPU. Not run.
+- **Whether every context can sit at the floor at once with whole windows.** Section 2's
+  floor is what each context allows on its own. Random batches come within 4–7 points of
+  it.
