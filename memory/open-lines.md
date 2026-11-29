@@ -285,6 +285,13 @@ mobius refines a small corpus's counts with a larger corpus's. Record:
     compared with 84/deff. On a 20k-character slice: deff 2.8-7.6 at the seed and
     1.7-2.0 at the 16-epoch weights; the seed's noise scale is 12.6 windows.
     Output goes to `rnd/sharing-vs-updates/run_noise.out`.
+  - **Corpus size — Done 2026-11-29 (agpt `a5b7e43`, CPU).** The user: a bigger
+    corpus fills the tree out (doping too), but growth goes as the log and gives out
+    by T=24-32 even for a massive corpus. On 1M-30M characters of PG-19, the full
+    trie's saving at T=16 grows from 46% to 63%. Random batches of a fixed size keep
+    the same share at every corpus size (6.3/12.8/18.8% at 84/724/4,096 windows), and
+    so does the floor: both depend on p_v·B. Doped counts share targets inside a
+    context, which is not opposed to update count.
 - **Trie growth — Concluded, mixed (agpt `55549fb`, `rnd/trie-growth`).** The
   user (2026-11-20): train while the trie grows, "cadence in time, not space";
   aggregate as counts arrive, update after N(trie) changes, recompute after
