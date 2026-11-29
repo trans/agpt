@@ -310,15 +310,22 @@ mobius refines a small corpus's counts with a larger corpus's. Record:
     distinct contexts are uncorrelated.
   - **Where updates stop paying.** McCandlish's step model puts the knee at
     B = B_noise (250-3,756 windows over a run, from the cadence log).
-  - **Noise penalty test — Queued 2026-11-29 (slot 250; agpt `020a04d`).** The user
-    asked for it the same day, with: "I think it is time to finish the AGPT
-    paper. The conclusion is of course about this opposition."
-    `step_noise.py` measures each packed plan's deff against random windows at
-    four weight points. Twelve one-pass runs of random windows (42/21/10/5 a step,
-    12,675 steps) let each packed plan's score be read as an equivalent batch,
-    compared with 84/deff. On a 20k-character slice: deff 2.8-7.6 at the seed and
-    1.7-2.0 at the 16-epoch weights; the seed's noise scale is 12.6 windows.
-    Output goes to `rnd/sharing-vs-updates/run_noise.out`.
+  - **Noise penalty test — Concluded 2026-11-29 (slot 250, 22:25-23:00 UTC; agpt
+    `453c66c`).** The user asked for it the same day, with: "I think it is time to
+    finish the AGPT paper. The conclusion is of course about this opposition."
+    Air sent notice of the end (`mail/received/20261129-230108Z-*`).
+    - **deff against random:** `tq84` 7.5 / 5.3 / 3.3 / 2.4 at the seed and the 1-,
+      4- and 16-epoch weights; `tq335` 17.4 to 3.5; `tq1338` 36.9 to 5.0.
+    - **Random windows, b a step in 12,675 steps:** 4.997 / 5.253 / 5.534 / 6.107 at
+      b = 42 / 21 / 10 / 5.
+    - **The packed scores read as b** = 14.8 / 6.7 / 3.8, an implied deff of 5.7 /
+      12.5 / 22, inside the measured range. Noise accounts for grouping's cost.
+    - **Correction:** my knee from the cadence log (300-4,200 steps a pass) was not
+      justified. Fixed-weight tr(Sigma)/|G|^2 is 13 / 5.6k / 30k / 124k windows,
+      measured at annealed checkpoints. The runs put the knee between 1,463 and
+      8,279 steps a pass, where a trie saves 12% to 7% of positions.
+    - **Open:** deff along a packed run's own trajectory; the next rate up for
+      b = 42 / 10 / 5.
   - **Corpus size — Done 2026-11-29 (agpt `a5b7e43`, CPU).** The user: a bigger
     corpus fills the tree out (doping too), but growth goes as the log and gives out
     by T=24-32 even for a massive corpus. On 1M-30M characters of PG-19, the full
