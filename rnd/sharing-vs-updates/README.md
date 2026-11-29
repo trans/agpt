@@ -1,7 +1,7 @@
 ---
 title: Sharing against update count, as formulas
 kind: diagnostic
-status: concluded
+status: active
 outcome: positive
 question: >-
   The user (2026-11-29, via @air): "see if it can figure out how updates count correlates to
@@ -209,12 +209,33 @@ one pass at 65 steps, 5.18 at 1,463 and 4.83 at 12,675.
   6.34 against 4.83) did not stay under that (one-pass-gap: "no point on the curve
   pays").
 
+## The noise penalty test (scheduled 2026-11-29)
+
+The user asked for it (2026-11-29). Section 3's bound has an unmeasured constant, so this
+measures deff directly and asks whether it alone explains the packed-plan curve.
+
+- **`step_noise.py`** computes every step's gradient over one pass at fixed weights, for
+  random windows (`mb84`'s first pass) and the packed plans `tq84`, `tq335` and `tq1338`
+  (the trainer's own first-pass packing). It reports the per-event noise energy
+  (1/S) sum_s E_s |g_s - G|^2, deff against random, and the noise scale
+  B_noise = n_random / (T |G|^2) windows. Weight points: the seed, and one-pass-gap's
+  conventional runs after 1, 4 and 16 epochs (rolling 6.94, 5.48, 4.85), which span a
+  pass's trajectory.
+- **Training arms** (`make_configs.py`, `configs/`): random windows, b a step in 12,675
+  steps, b = 42, 21, 10, 5, three rates each. By McCandlish et al.'s model a plan with
+  noise deff trains like random batches of 84 / deff windows with the same steps. These
+  runs give the score against b, so each packed plan's score (5.39, 5.86, 6.34) can be
+  read as an equivalent b and compared with 84 / deff.
+- **Checked on the CPU** (a 20,000-character slice, seed and 16-epoch weights): the
+  shortcut for the noise energy matches a direct two-pass computation to every printed
+  digit, the full gradient agrees across plans to 4e-7, every plan's loss is the same, and
+  the seed's noise scale is 12.6 windows (the 2026-11-21 diagnostic found 13). One
+  training config ran end to end on a 200,000-character slice.
+- Run by `run_noise.sh` in one slot.
+
 ## Not done
 
-- **The constant in section 3.** The bound needs the per-context gradient effects
-  |u_v|^2 and the share r. Measuring them would put numbers on deff for each plan and
-  test whether noise alone explains the packed-plan curve: the plans' step gradients at
-  fixed weights against the full gradient, on the CPU. Not run.
+- **The split of deff.** The test measures deff, not |u_v|^2 or r separately.
 - **Whether every context can sit at the floor at once with whole windows.** Section 2's
   floor is what each context allows on its own. Random batches come within 4–7 points of
   it.
