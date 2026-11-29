@@ -262,6 +262,24 @@ mobius refines a small corpus's counts with a larger corpus's. Record:
       self-contained. It imports imm's `scripts/transformer_baseline.py` and
       `imm/data.py` (last changed at imm `43057d9`), so their hashes go into
       each run's JSON.
+- **Where the model keeps the suffix tree — Concluded 2026-11-29 (agpt `ec42ae1`,
+  `rnd/tree-in-weights`, CPU).** The user asked how the model represents the tree.
+  Their word on my three proposed checks was "worth doing".
+  - **Organized along the suffix tree to depth ~5.** The trained d64/L2 model reads
+    only the last 5-6 characters: replacing the one 5 back moves the prediction
+    0.017 nats, 6+ back <= 0.004. Windows sharing their last 5 characters have
+    final representations 0.005 apart in cosine distance (random 0.845); sharing
+    the first 12 gives 0.796.
+  - **Depth grows by layer:** depth 1-2 after layer 1, 3 after layer 2's
+    attention, 4 at the output.
+  - **The embedding is an input code, not the bigram.**
+  - **Open:** a smoothed 6-gram (Kneser-Ney) from the tree against this model,
+    held out.
+  - **Asked the same day:** multi-token prediction. The record has only the June
+    skip-horizon design note, never run, plus mobius's view that multi-character
+    futures add nothing as counts. Also asked: generating a model from the tree;
+    mobius's linear-operator composition test was negative (3.21 bits/char against
+    the table's 1.62).
 - **Sharing against update count, as formulas — Concluded 2026-11-29 (agpt
   `cb7056a`, `rnd/sharing-vs-updates`, CPU only).** The user, via @air
   (`mail/received/20261129-020248Z-*`): "they are opposed". Reply sent:
