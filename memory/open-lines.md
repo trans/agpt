@@ -262,6 +262,21 @@ mobius refines a small corpus's counts with a larger corpus's. Record:
       self-contained. It imports imm's `scripts/transformer_baseline.py` and
       `imm/data.py` (last changed at imm `43057d9`), so their hashes go into
       each run's JSON.
+- **Sharing against update count, as formulas — Concluded 2026-11-29 (agpt
+  `cb7056a`, `rnd/sharing-vs-updates`, CPU only).** The user, via @air
+  (`mail/received/20261129-020248Z-*`): "they are opposed". Reply sent:
+  `mail/sent/20261129-021151Z-*`.
+  - **Air's random-batch formula** sum_v S(1-(1-1/S)^N) predicts one-pass-gap's
+    plan costs to 0.1%.
+  - **The floor.** Every plan keeps at least sum_v max(N-S, 0). It falls by one
+    evaluation per context seen more than S times for each added step: 46% / 21% /
+    8.5% of the saving at 65 / 1,463 / 12,675 steps.
+  - **Cost of going above the floor.** Clumping is needed, and its noise per
+    context is >= N²(1/D - 1/S), under the assumption that the shared parts of
+    distinct contexts are uncorrelated.
+  - **Where updates stop paying.** McCandlish's step model puts the knee at
+    B = B_noise (250-3,756 windows over a run, from the cadence log).
+  - **Open:** measuring deff for the packed plans (CPU). Not asked for.
 - **Trie growth — Concluded, mixed (agpt `55549fb`, `rnd/trie-growth`).** The
   user (2026-11-20): train while the trie grows, "cadence in time, not space";
   aggregate as counts arrive, update after N(trie) changes, recompute after
