@@ -28,7 +28,11 @@ answer: >-
   250 to 3,800 windows over a run here, from agpt's cadence log, so a knee near 300-4,000
   steps a pass, consistent with the record's ~1,500). Past the knee a pass's progress is
   divided by deff, so sharing kept by grouping costs step quality directly. The size of
-  that cost depends on per-context gradient effects that are not measured here.
+  that cost depends on per-context gradient effects that are not measured here. (3) Corpus
+  size: the full trie's saving grows with the log of the corpus (46% to 63% at T=16 from 1M
+  to 30M characters of PG-19), but at a fixed batch size what steps keep does not move
+  (6.3%, 12.8%, 18.8% at 84, 724, 4,096 windows a step), since it depends on how often a
+  context recurs within one batch, not within the corpus.
 headline:
 - label: trie positions a pass, random batches of 12,675 steps, formula (measured 15.98M)
   metric: millions of positions, Tiny Shakespeare T=16 every start
@@ -192,6 +196,45 @@ grows as the loss falls, so the knee moves from about 4,200 steps a pass early i
 to about 280 late. That is consistent with the record's "past about 1,500 per pass what
 each step holds matters more than how many there are": random batches scored 12.56 after
 one pass at 65 steps, 5.18 at 1,463 and 4.83 at 12,675.
+
+## 5. Corpus size
+
+The user (2026-11-29): Tiny Shakespeare is small, and a bigger corpus fills the tree out
+much better (doping a small tree with a big corpus's counts does too). The tree grows as the
+log of the corpus, so even a massive one gives out between T=24 and T=32. `corpus_size.py`
+measures it on the first 1M, 3M, 10M and 30M characters of PG-19's 100M training text,
+every window start, depths 1–32 (`corpus_size.json`; CPU, 1.5 GB). Shares of the W·T
+events:
+
+| Text | Full trie T=16 | T=24 | T=32 | Random batches, T=16: 84 / 724 / 4,096 windows a step | T=32 | Windows whose first 12 / 16 / 24 chars recur |
+|---|---:|---:|---:|---:|---:|---:|
+| Tiny Shakespeare (1.06M) | 47.5% | 32.0% | 24.1% | 5.8 / 12.2 / 18.6% | 2.9 / 6.1 / 9.3% | 16 / 5 / 1% |
+| PG-19, 1M | 46.3% | 31.2% | 23.5% | 6.3 / 12.6 / 18.7% | 3.2 / 6.3 / 9.4% | 16 / 4 / 1% |
+| PG-19, 3M | 51.8% | 35.2% | 26.6% | 6.3 / 12.7 / 18.8% | 3.2 / 6.4 / 9.5% | 23 / 6 / 2% |
+| PG-19, 10M | 57.8% | 39.2% | 29.6% | 6.4 / 12.8 / 18.9% | 3.2 / 6.4 / 9.5% | 33 / 9 / 1% |
+| PG-19, 30M | 63.3% | 43.4% | 32.8% | 6.3 / 12.8 / 18.8% | 3.2 / 6.4 / 9.4% | 44 / 15 / 2% |
+
+- **The full trie grows with the log of the corpus,** about 5.5 points at T=16 for each
+  tripling. The depth at which windows stop recurring moves out slowly: a window's first 12
+  characters recur elsewhere for 16% of windows at 1M and 44% at 30M, its first 24 for
+  1–2% throughout.
+- **At a fixed batch size the sharing steps keep does not grow.** Random batches keep the
+  same share from 1M to 30M, and so does the floor (about 4.5%, 10.7%, 16.4% at T=16). With W
+  windows, N(v) = p_v W and S = W/B both scale with W, so
+  random keeps (1/(B T)) sum_v [p_v B - 1 + e^(-p_v B)] and the floor
+  (1/T) sum_v max(p_v - 1/B, 0): no W. A context shares within a step only if one batch is
+  likely to hold two copies, p_v B >~ 1. The depth a step shares to grows with the log of
+  the batch, as the trie's depth grows with the log of the corpus.
+- **So corpus size raises the ceiling, the one-step-a-pass full trie, and the batch sets
+  what training gets.** The batch that trains well is the noise scale, which the model and
+  its loss set, not the corpus.
+- **Doped counts are a different sharing.** A doped node's target pools the next-character
+  counts of all its occurrences in the big corpus: the target noise is averaged inside the
+  context, which does not need the occurrences in one step, so it is not opposed to update
+  count. That is where the doped tree's gains came from (`refined-trie-counts`, +0.054
+  nats). Using the big counts as compute sharing, one evaluation weighted for all of a
+  node's occurrences, is the most clumped plan there is; weighting by them was tested
+  (2026-11-19) and did not help.
 
 ## Together
 
