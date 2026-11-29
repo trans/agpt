@@ -276,7 +276,15 @@ mobius refines a small corpus's counts with a larger corpus's. Record:
     distinct contexts are uncorrelated.
   - **Where updates stop paying.** McCandlish's step model puts the knee at
     B = B_noise (250-3,756 windows over a run, from the cadence log).
-  - **Open:** measuring deff for the packed plans (CPU). Not asked for.
+  - **Noise penalty test — Queued 2026-11-29 (slot 250; agpt `020a04d`).** The user
+    asked for it the same day, with: "I think it is time to finish the AGPT
+    paper. The conclusion is of course about this opposition."
+    `step_noise.py` measures each packed plan's deff against random windows at
+    four weight points. Twelve one-pass runs of random windows (42/21/10/5 a step,
+    12,675 steps) let each packed plan's score be read as an equivalent batch,
+    compared with 84/deff. On a 20k-character slice: deff 2.8-7.6 at the seed and
+    1.7-2.0 at the 16-epoch weights; the seed's noise scale is 12.6 windows.
+    Output goes to `rnd/sharing-vs-updates/run_noise.out`.
 - **Trie growth — Concluded, mixed (agpt `55549fb`, `rnd/trie-growth`).** The
   user (2026-11-20): train while the trie grows, "cadence in time, not space";
   aggregate as counts arrive, update after N(trie) changes, recompute after
