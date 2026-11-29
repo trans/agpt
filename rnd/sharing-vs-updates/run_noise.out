@@ -1,0 +1,16 @@
+seed: B_noise 13.0 windows; deff random 1.000, 84 7.499, 335 17.413, 1338 36.885
+cv-e1: B_noise 5632.9 windows; deff random 1.000, 84 5.275, 335 9.500, 1338 15.244
+cv-e4: B_noise 29834.2 windows; deff random 1.000, 84 3.313, 335 5.297, 1338 8.061
+cv-e16: B_noise 123812.8 windows; deff random 1.000, 84 2.357, 335 3.511, 1338 5.022
+rb10-e1-lr0.00075:  lm_eval_rolling_byte_perplexity = 5.9615
+rb10-e1-lr0.0015:  lm_eval_rolling_byte_perplexity = 5.6949
+rb10-e1-lr0.003:  lm_eval_rolling_byte_perplexity = 5.5342
+rb21-e1-lr0.0015:  lm_eval_rolling_byte_perplexity = 5.3405
+rb21-e1-lr0.003:  lm_eval_rolling_byte_perplexity = 5.2533
+rb21-e1-lr0.006:  lm_eval_rolling_byte_perplexity = 5.3559
+rb42-e1-lr0.0015:  lm_eval_rolling_byte_perplexity = 5.1001
+rb42-e1-lr0.003:  lm_eval_rolling_byte_perplexity = 5.0062
+rb42-e1-lr0.006:  lm_eval_rolling_byte_perplexity = 4.9973
+rb5-e1-lr0.00075:  lm_eval_rolling_byte_perplexity = 6.4486
+rb5-e1-lr0.0015:  lm_eval_rolling_byte_perplexity = 6.1511
+rb5-e1-lr0.003:  lm_eval_rolling_byte_perplexity = 6.1071

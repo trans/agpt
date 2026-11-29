@@ -1,7 +1,7 @@
 ---
 title: Sharing against update count, as formulas
 kind: diagnostic
-status: active
+status: concluded
 outcome: positive
 question: >-
   The user (2026-11-29, via @air): "see if it can figure out how updates count correlates to
@@ -23,30 +23,32 @@ answer: >-
   noise. Under one stated assumption, a context kept in D steps adds at least
   N^2 (1/D - 1/S) to the pass's noise energy, against about N for random placement, so
   keeping it whole multiplies its share by about N; each extra shared copy costs the square
-  of the copies per step. With McCandlish et al.'s (2018) model of a step's worth,
-  1/(1 + deff * B_noise / B), updates pay until the batch reaches the noise scale (about
-  250 to 3,800 windows over a run here, from agpt's cadence log, so a knee near 300-4,000
-  steps a pass, consistent with the record's ~1,500). Past the knee a pass's progress is
-  divided by deff, so sharing kept by grouping costs step quality directly. The size of
-  that cost depends on per-context gradient effects that are not measured here. (3) Corpus
+  of the copies per step. Measured (the noise penalty test, slot 250): the packed plans'
+  steps carry 2.4-7.5, 3.5-17 and 5.0-37 times random batches' noise when they keep 65%, 88%
+  and 97% of the sharing, falling as training goes on. Each plan's one-pass score (5.39,
+  5.86, 6.34) matches random batches of 14.8, 6.7 and 3.8 windows a step against 84, an
+  implied multiplier of 5.7, 12.5 and 22, inside the range measured over the weights a pass
+  goes through. So noise accounts for what grouping costs. One pass of random batches keeps
+  improving with updates up to between 1,463 and 8,279 steps a pass (5.18 to 4.83), where
+  random batches keep 26% to 15% of the saving, 12% to 7% fewer positions. (3) Corpus
   size: the full trie's saving grows with the log of the corpus (46% to 63% at T=16 from 1M
   to 30M characters of PG-19), but at a fixed batch size what steps keep does not move
   (6.3%, 12.8%, 18.8% at 84, 724, 4,096 windows a step), since it depends on how often a
   context recurs within one batch, not within the corpus.
 headline:
+- label: noise multiplier implied by the 65%-sharing plan's one-pass score (measured 5.3 at 1-epoch weights)
+  metric: step-gradient noise against random batches of the same size
+  value: 5.7
 - label: trie positions a pass, random batches of 12,675 steps, formula (measured 15.98M)
   metric: millions of positions, Tiny Shakespeare T=16 every start
   value: 15.974
 - label: share of the trie's saving every plan must keep at 12,675 steps (the floor)
   metric: fraction of the full trie's saving
   value: 0.0851
-- label: share kept by random batches at 12,675 steps
-  metric: fraction of the full trie's saving
-  value: 0.1217
 opened: 2026-11-29
 updated: 2026-11-29
 code: main
-eval: none
+eval: canonical
 family: attention
 tags: [sharing, update-count, trie, noise-scale, batch-size, theory]
 related: [one-pass-gap, noise-cadence, trie-growth]
@@ -58,8 +60,8 @@ The user asked (2026-11-29, through @air, `.ai/mail/received/20261129-020248Z-@a
 for the relation between how many updates a pass makes and how much of the trie's
 gradient sharing the steps keep: "they are opposed." This is the derivation, checked on the
 CPU against what `rnd/one-pass-gap` measured. The counting part is exact. The cost part is
-a bound under one stated assumption, and its constant is not measured. No model was
-trained.
+a bound under one stated assumption; the noise penalty test (below, slot 250) measures it
+and checks it against twelve one-pass runs.
 
 `sharing.py` computes every number below from the corpus (`sharing.json`; CPU, 0.4 GB, a
 few seconds). The corpus is one-pass-gap's: the canonical Tiny Shakespeare split's
@@ -189,13 +191,19 @@ equal steps a pass (B = W/S):
 - **Grouped plans:** past S* / deff, a pass's progress is divided by deff. Above the knee,
   update count no longer helps and step quality is everything.
 
-The noise scale on this setup, as n · (noise/signal)^2 from agpt's noise-cadence run
-`f0-t4-b136-lr0-006` (median per step, by tenth of the run), was 250, 440, 536, 723, 749,
-1,219, 1,189, 1,344, 1,952 and 3,756 windows (`cadence_noise_scale`). The noise scale
-grows as the loss falls, so the knee moves from about 4,200 steps a pass early in training
-to about 280 late. That is consistent with the record's "past about 1,500 per pass what
-each step holds matters more than how many there are": random batches scored 12.56 after
-one pass at 65 steps, 5.18 at 1,463 and 4.83 at 12,675.
+**The noise scale is not pinned down here, so the knee is read off the runs.** The
+noise-cadence log's n · (noise/signal)^2 (run `f0-t4-b136-lr0-006`, median per step by
+tenth of the run, `cadence_noise_scale`) gave 250 to 3,756 windows. Those values come from
+that run's own trajectory, logged only on steps that passed its test. The noise penalty
+test measured tr(Sigma)/|G|^2 at fixed weights: 13 windows at the seed, then 5,633, 29,834
+and 123,813 at the conventional runs' last weights after 1, 4 and 16 epochs. Those weights
+end a cosine schedule, where the full gradient is smallest, so they overstate the scale
+during training. And tr(Sigma)/|G|^2 equals McCandlish et al.'s B_noise only when the
+Hessian is a multiple of the identity. An earlier version of this section put the knee
+at 300–4,200 steps a pass from the cadence figures; that was not justified. The runs
+place it between 1,463 and 8,279 steps a pass for one pass: random batches score 12.56
+at 65 steps, 5.18 at 1,463 and 4.83 at both 8,279 (128 windows a step) and 12,615
+(`mb84`).
 
 ## 5. Corpus size
 
@@ -241,8 +249,9 @@ events:
 - **Counting:** the sharing a plan keeps without grouping falls with the update count, by
   about F(S) per added step. Random batches keep 52.6% at 65 steps, 25.7% at 1,463 and
   12.2% at 12,675, which is 25%, 12% and 6% fewer positions than without a trie.
-- **Step worth:** updates pay until the batch reaches the noise scale, near 1,500 steps a
-  pass here. There random batches still keep about a quarter of the saving at no cost.
+- **Step worth:** one pass keeps improving with updates up to between 1,463 and 8,279
+  steps a pass. There random batches keep 26% to 15% of the saving at no cost, 12% to 7%
+  fewer positions.
 - **Grouping:** past the knee, sharing above the floor is bought with clumping, whose noise
   grows as the square of the copies per step, and deff divides the pass's progress. The
   most the trie could save in a pass is (P - V)/P = 47% of the positions. Against random
@@ -250,35 +259,76 @@ events:
   12,675 steps, keeping 65% of the saving computes 11.71M positions against random's
   15.97M, so it pays only if deff < 1.36. The packed plans (65%, 88%, 97% kept at 12,675 steps: 5.39, 5.86,
   6.34 against 4.83) did not stay under that (one-pass-gap: "no point on the curve
-  pays").
+  pays"). Their measured multipliers are 2.4–37 (below), and their scores match random
+  batches with that much less data a step.
 
-## The noise penalty test (scheduled 2026-11-29)
+## The noise penalty test (slot 250, 2026-11-29)
 
 The user asked for it (2026-11-29). Section 3's bound has an unmeasured constant, so this
-measures deff directly and asks whether it alone explains the packed-plan curve.
+measures deff directly and asks whether it alone explains the packed-plan curve. Slot 250
+(22:25–23:00 UTC, code `020a04d`), `run_noise.sh`, output `run_noise.out`.
 
 - **`step_noise.py`** computes every step's gradient over one pass at fixed weights, for
   random windows (`mb84`'s first pass) and the packed plans `tq84`, `tq335` and `tq1338`
   (the trainer's own first-pass packing). It reports the per-event noise energy
-  (1/S) sum_s E_s |g_s - G|^2, deff against random, and the noise scale
-  B_noise = n_random / (T |G|^2) windows. Weight points: the seed, and one-pass-gap's
-  conventional runs after 1, 4 and 16 epochs (rolling 6.94, 5.48, 4.85), which span a
-  pass's trajectory.
+  (1/S) sum_s E_s |g_s - G|^2, deff against random, and tr(Sigma)/|G|^2 in windows
+  (`step_noise.json`). Weight points: the seed, and one-pass-gap's conventional runs after
+  1, 4 and 16 epochs (rolling 6.94, 5.48, 4.85). Its `step_worth_vs_random` field applies
+  McCandlish's formula with tr(Sigma)/|G|^2, which section 4 shows overstates the scale;
+  it is not used.
 - **Training arms** (`make_configs.py`, `configs/`): random windows, b a step in 12,675
-  steps, b = 42, 21, 10, 5, three rates each. By McCandlish et al.'s model a plan with
-  noise deff trains like random batches of 84 / deff windows with the same steps. These
-  runs give the score against b, so each packed plan's score (5.39, 5.86, 6.34) can be
-  read as an equivalent b and compared with 84 / deff.
-- **Checked on the CPU** (a 20,000-character slice, seed and 16-epoch weights): the
-  shortcut for the noise energy matches a direct two-pass computation to every printed
-  digit, the full gradient agrees across plans to 4e-7, every plan's loss is the same, and
-  the seed's noise scale is 12.6 windows (the 2026-11-21 diagnostic found 13). One
-  training config ran end to end on a 200,000-character slice.
-- Run by `run_noise.sh` in one slot.
+  steps, b = 42, 21, 10, 5, three rates each. A step with deff times the noise of B windows
+  has the second moments of a random batch of B/deff windows, so a plan should train like
+  random batches of 84/deff windows with the same steps. This reading does not use the
+  noise scale.
+- **Checked:** on the CPU first (a 20,000-character slice: the shortcut for the noise
+  energy matched a direct two-pass computation). In the slot, the full gradient agrees
+  across plans to 2.2e-4 or better and every plan has the same loss at each point.
+
+**Noise multiplier deff** of each packed plan against random batches of the same size:
+
+| Weights (rolling PPL) | Training loss | `tq84` (65% kept) | `tq335` (88%) | `tq1338` (97%) | tr(Sigma)/\|G\|^2, windows |
+|---|---:|---:|---:|---:|---:|
+| seed | 4.684 | 7.50 | 17.4 | 36.9 | 13 |
+| 1 epoch (6.94) | 1.927 | 5.28 | 9.50 | 15.2 | 5,633 |
+| 4 epochs (5.48) | 1.685 | 3.31 | 5.30 | 8.06 | 29,834 |
+| 16 epochs (4.85) | 1.557 | 2.36 | 3.51 | 5.02 | 123,813 |
+
+**Random windows, b a step, 12,675 steps**, best rolling byte PPL (rate; * the grid's
+highest):
+
+| b | 84 (`mb84`, 12,615 steps) | 42 | 21 | 10 | 5 |
+|---|---:|---:|---:|---:|---:|
+| best | 4.827 (0.006) | 4.997 (0.006*) | 5.253 (0.003) | 5.534 (0.003*) | 6.107 (0.003*) |
+
+**Each packed plan read as an equivalent batch** (linear in log b; `tq1338` extrapolated
+below b = 5 with the 5–10 slope):
+
+| Plan | One-pass score | Equivalent b | Implied deff = 84/b | Measured: seed / 1 epoch / 4 epochs |
+|---|---:|---:|---:|---:|
+| `tq84` | 5.387 | 14.8 | 5.7 | 7.5 / 5.3 / 3.3 |
+| `tq335` | 5.864 | 6.7 | 12.5 | 17.4 / 9.5 / 5.3 |
+| `tq1338` | 6.341 | 3.8 | 22 | 36.9 / 15.2 / 8.1 |
+
+- **Grouping's cost is noise.** Each plan scores like random batches with 1/deff of the
+  data a step. Its implied deff lies inside the range measured over the weights its pass
+  goes through: the packed runs end at 5.39–6.34, between the 4- and 1-epoch weights.
+  The order matches at every weight point. No second cost of grouping is needed to explain
+  the curve.
+- **deff falls as training goes on** (7.5 to 2.4 for `tq84`): grouping costs most early.
+  Even at the 16-epoch weights, keeping 65% of the sharing costs 2.4 times the noise.
+  That is beyond the 1.36 at which it would pay for itself in positions (Together, above).
+- **How exact.** The match is within range, not to a decimal. deff changes three to seven
+  times over a pass, and the test does not say how to average it. At b = 42, 10 and 5 the
+  best rate was the highest tried (b = 10 was still falling: 5.96, 5.69, 5.53), so those
+  scores may be a little high. Lower ones would make the implied deff a little higher:
+  6.6 for `tq84` if b = 10 reached 5.45, still in range. One seed each.
 
 ## Not done
 
 - **The split of deff.** The test measures deff, not |u_v|^2 or r separately.
+- **deff along a packed run's own trajectory** (mid-pass checkpoints), which would fix how
+  to average it, and the next rate up for b = 42, 10 and 5.
 - **Whether every context can sit at the floor at once with whole windows.** Section 2's
   floor is what each context allows on its own. Random batches come within 4–7 points of
   it.
