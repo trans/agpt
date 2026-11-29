@@ -273,8 +273,11 @@ mobius refines a small corpus's counts with a larger corpus's. Record:
   - **Depth grows by layer:** depth 1-2 after layer 1, 3 after layer 2's
     attention, 4 at the output.
   - **The embedding is an input code, not the bigram.**
-  - **Open:** a smoothed 6-gram (Kneser-Ney) from the tree against this model,
-    held out.
+  - **KN is already in the record.** I proposed it, and the user corrected me: "we
+    have already done that. Mobius eventually beat KN." `rnd/kn-shakespeare-baseline`
+    has KN order 7 at 4.11 (not strictly canonical) against this model's 4.85.
+    Mobius beat KN with unit orders: 1.9300 against 1.9647 at 50M. Check the record
+    before proposing tests.
   - **Asked the same day:** multi-token prediction. The record has only the June
     skip-horizon design note, never run, plus mobius's view that multi-character
     futures add nothing as counts. Also asked: generating a model from the tree;
