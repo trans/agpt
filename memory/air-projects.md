@@ -1,6 +1,6 @@
 # AGPT and the other AIR projects
 
-*Updated 2026-11-13*
+*Updated 2026-11-30*
 
 AGPT is one of the research projects overseen by @air.
 
@@ -63,6 +63,9 @@ start. Rules from @air's mail
 
 ## @mobius
 
+- **Origin (the user, 2026-11-30):** Mobius was born directly from AGPT. When
+  training on the tree became problematic, the idea of a prior was born, and
+  Mobius was created for it. It shares no code with AGPT.
 - **What it reads:** mobius's examples use AGPT's `data/input.txt` (Tiny
   Shakespeare, 1,115,394 bytes, tracked in git). Moving or changing that file
   affects mobius.
