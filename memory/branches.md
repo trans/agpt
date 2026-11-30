@@ -1,6 +1,6 @@
 # Branches, tags and worktrees
 
-*Updated 2026-11-07*
+*Updated 2026-11-30*
 
 `main` is at `7ef76d6`, plus `a6f3c84`, which ignores `.ai/`. The `origin`
 remote tracks `main` and `agpt-cap-recurrence`. Every line below is
@@ -39,17 +39,15 @@ active work (gradient-population, context-tree) is on `main`.
 
 ## Worktrees
 
-The development machine has checkouts of five of these branches
-(`git worktree list`):
+Two worktrees remain (`git worktree list`): `slot-selection` (`.worktrees/`)
+and `worktree-linear-recurrence` (`.claude/worktrees/`). Neither holds
+uncommitted changes to tracked files. Their branches are not merged, so the user
+kept them (2026-11-30: remove a branch only once it is merged to main).
 
-- `sampled-node-phase-rope`
-- `slot-selection`
-- `successor-prefix-attention`
-- `tanh-recurrence`
-- `worktree-linear-recurrence`
-
-None of them holds uncommitted changes to tracked files. Three hold untracked
-run outputs (checkpoints, run directories) that were left out of git on
-purpose. Leave them alone unless the user asks. They are the only copies of
+The worktrees of the three merged branches (`sampled-node-phase-rope`,
+`successor-prefix-attention`, `tanh-recurrence`) and their local branches were
+removed on 2026-11-30. Their untracked run outputs (checkpoints, run
+directories), and those of the two worktrees kept, were first copied to the
+home server ([archive.md](archive.md)). Those outputs were the only copies of
 some checkpoints, for example the vanilla-attention runs
 ([open-lines.md](open-lines.md) §5).

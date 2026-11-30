@@ -23,6 +23,7 @@ working on the code needs belongs in the project's own docs, not here.
 | [closed-lines.md](closed-lines.md) | Negative results and closed lines not to retry as-is, with pointers to their records |
 | [air-projects.md](air-projects.md) | How AGPT relates to @ugpt, @imm, @mobius, @semtrace, and Codex sessions |
 | [branches.md](branches.md) | Experiment branches, `exp/*` tags and worktrees, and their state |
+| [archive.md](archive.md) | What was moved to the home server's `~/archive/agpt/` (2026-11-30), what was deleted, and how to restore it |
 
 Keep each note short and dated (`*Updated YYYY-MM-DD*`), with absolute
 dates and commit hashes. Check the code or `git log` before acting on
