@@ -243,6 +243,11 @@ events:
   nats). Using the big counts as compute sharing, one evaluation weighted for all of a
   node's occurrences, is the most clumped plan there is; weighting by them was tested
   (2026-11-19) and did not help.
+- **Longer windows** (2026-11-30, `depth_t128.py`, `depth_t128.json`; the same counting to
+  depth 128 on Tiny Shakespeare, CPU, under 100 MB). The full trie saves 47.5%, 24.1%,
+  12.0% and 6.0% of the positions at T = 16, 32, 64 and 128. Random batches of 84 windows
+  save 5.8%, 2.9%, 1.4% and 0.7%; batches of 4,096 save 18.6%, 9.3%, 4.7% and 2.3%. The
+  positions saved stop growing past about 16 characters, so the share falls as 1/T.
 
 ## Together
 
