@@ -30,3 +30,8 @@ runs record each file's SHA-256 in `meta.json` and their configs.
   split byte for byte; `manifest.json` lists the appended and excluded books and
   the SHA-256 of the whole text (`95b084f2…`) and of its first 1e8 and 1e9
   characters. The held-out text and vocabulary are hard links to the 20M split's.
+
+The 10G split's `train_corpus.txt` is no longer on the development machine. Since
+2026-11-30 it is in `homeserver:~/archive/agpt/data/pg19/imm-split-10g-dedup/`,
+checked against the SHA-256 manifest there. `.ai/memory/archive.md` says how to
+restore it.
