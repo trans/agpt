@@ -262,6 +262,19 @@ mobius refines a small corpus's counts with a larger corpus's. Record:
       self-contained. It imports imm's `scripts/transformer_baseline.py` and
       `imm/data.py` (last changed at imm `43057d9`), so their hashes go into
       each run's JSON.
+- **The paper (the user, 2026-11-30).** `docs/paper.md` is the rough drafting
+  document; the final, academic-quality draft will be a separate document, written
+  next. Working draft in agpt `ce4139d`:
+  - a new §11 Empirical Findings drawn from the record;
+  - revised abstract, limitations and contributions;
+  - §14 Conclusion on the opposition between sharing and update count;
+  - §15 on the lines that grew from AGPT;
+  - references, still to be checked.
+  The user's corrections, both in the draft:
+  - Mobius was born from AGPT when training on the tree became problematic
+    (see [air-projects.md](air-projects.md)).
+  - §6.3-6.5 stay. They are mostly true and fail only because of the limits found,
+    except that a subtrie's step is noisier than a random batch's.
 - **The user's reading for the paper (2026-11-29).** "The network only has the corpus
   to learn from ... if there are more statistics to be had from the corpus, then I'd
   sure like to know what they are. Otherwise the tree has all the usable information
@@ -308,8 +321,11 @@ mobius refines a small corpus's counts with a larger corpus's. Record:
   - **Cost of going above the floor.** Clumping is needed, and its noise per
     context is >= N²(1/D - 1/S), under the assumption that the shared parts of
     distinct contexts are uncorrelated.
-  - **Where updates stop paying.** McCandlish's step model puts the knee at
-    B = B_noise (250-3,756 windows over a run, from the cadence log).
+  - **Where updates stop paying.** The runs put the knee between 1,463 and 8,279
+    steps a pass (5.18 against 4.83), where a trie saves 12% to 7% of positions.
+    The first version of this entry put it at B = B_noise (250-3,756 windows, from
+    the cadence log). That was not justified and was withdrawn on 2026-11-29 (agpt
+    `453c66c`).
   - **Noise penalty test — Concluded 2026-11-29 (slot 250, 22:25-23:00 UTC; agpt
     `453c66c`).** The user asked for it the same day, with: "I think it is time to
     finish the AGPT paper. The conclusion is of course about this opposition."
