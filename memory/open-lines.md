@@ -1,6 +1,6 @@
 # Open lines of research
 
-*Updated 2026-11-26*
+*Updated 2026-12-02*
 
 Each line has a state, where its plan lives, and what it needs next.
 
@@ -275,6 +275,20 @@ mobius refines a small corpus's counts with a larger corpus's. Record:
     (see [air-projects.md](air-projects.md)).
   - §6.3-6.5 stay. They are mostly true and fail only because of the limits found,
     except that a subtrie's step is noisier than a random batch's.
+  2026-12-02, at the user's request (agpt `e0c89c4`):
+  - **§11.4 on orientation**, in the user's account. They expected target-sorted
+    steps to hurt; that never showed because the prefix trie groups by the least
+    predictive character. Their view that aggregation softens the sort has three
+    pieces of evidence (deeper tries mix better, finer partitions cost more, the cost
+    fades) but no designed test. Step interference, suffix units at pd=2-3 and
+    pd=2-3 skew were never run.
+  - **KN remeasured on the canonical split** (`rnd/kn-canonical`). Order-matched
+    rolling 4.372, fixed window 3.866, against the model's 4.854 and 4.319: KN
+    leads by 0.10-0.11 nats. A single KN model on rolling windows scores 4.97,
+    behind the model, because truncated contexts use its continuation counts. No
+    canonical run on record reaches 4.372 (lowest 4.497).
+  - The dynamic-evaluation numbers in §15 are differences under one scorer; the
+    canonical evaluation can't measure them (frozen model, 5,576-character chunks).
 - **The user's reading for the paper (2026-11-29).** "The network only has the corpus
   to learn from ... if there are more statistics to be had from the corpus, then I'd
   sure like to know what they are. Otherwise the tree has all the usable information
