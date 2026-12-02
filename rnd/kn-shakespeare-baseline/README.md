@@ -23,10 +23,15 @@ headline:
 - {label: KenLM KN order 8, metric: 'KenLM per-token PPL (multi-chunk held-out, seed 42)',
   value: 4.1196}
 tags: [baseline, evaluation, data]
-related: [kenlm-baseline, scale-vs-kn]
+related: [kenlm-baseline, scale-vs-kn, kn-canonical]
+superseded_by: [kn-canonical]
 ---
 
 # KN Shakespeare multi-chunk baseline
+
+> Superseded for comparisons with canonical runs (2026-12-02): `rnd/kn-canonical` builds KN
+> on the canonical split and scores every byte through the canonical windows (order-matched
+> rolling 4.372, fixed 16-character window 3.866).
 
 > Stub README (2026-09-28): this directory predates the README convention. The
 > summary below was reconstructed from its files; see them for detail.

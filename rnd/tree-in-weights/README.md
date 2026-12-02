@@ -138,13 +138,17 @@ already leans this way, but weakly (last 4: 0.434, first 4: 0.506, random 0.612)
 - **The prefix tree organizes the computation only.** Windows that share a long prefix get
   no closer in representation. The prefix trie's sharing (what AGPT exploits) and the
   model's representation (the suffix tree) are orthogonal.
-- **Against Kneser–Ney, from the record (not rerun).** `rnd/kn-shakespeare-baseline`:
-  KenLM KN on Tiny Shakespeare plateaus at order 7 (4.114 per-token PPL; orders 6–12 at
-  4.11–4.14, order 5 4.34). That README says the figure is not strictly comparable with
-  canonical byte PPL (token handling, another split), but the gap is wide: this model
-  scores 4.854 and the best attention run on record 4.45. So the small model is a worse
-  smoothed six-gram than Kneser–Ney built from the same counts. Larger AGPT models beat KN
+- **Against Kneser–Ney.** First read from `rnd/kn-shakespeare-baseline` (4.114 at order
+  7, another carve and KenLM's sentence protocol). Remeasured on the canonical split with
+  every byte scored as lm-eval scores the model (`rnd/kn-canonical`, 2026-12-02): KN with
+  its order matched to the context scores 4.372 on the rolling protocol against this
+  model's 4.854, and order 7 with 16 characters of context 3.866 against 4.319, so KN
+  leads by 0.10–0.11 nats, and at every context length. (One KN model on the rolling
+  protocol scores 4.97, behind the model, because truncated contexts fall to its
+  continuation-count lower orders.) So the small model is a worse smoothed six-gram than
+  Kneser–Ney built from the same counts. Larger AGPT models beat KN
   narrowly (`rnd/scale-vs-kn`: L=6 3.75 against KN order 6 3.96, legacy PPL, with 3× the
-  context). Mobius beat KN on PG-19 with evidence from past the character n-gram (unit
+  context); on the canonical protocol no run on record reaches KN's 4.372 (lowest 4.497,
+  d128/L6). Mobius beat KN on PG-19 with evidence from past the character n-gram (unit
   orders: 1.9300 against 1.9647 bits/char at 50M, mobius `4e454b0`). In both cases the
   gain over the tree's own smoothing came with longer reach.

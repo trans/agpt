@@ -292,7 +292,7 @@ due to repeated prefixes across sequences.
 
 Thus, the trie formulation reduces the number of distinct forward and backward computations required.
 
-*Measured (§11.5):* the reduction is real but bounded. On Tiny Shakespeare the full trie saves 47% of the positions for windows of 16 characters and 6% for 128. Deep contexts rarely repeat, so the number of positions saved stops growing with the window, and its share falls about as $1/T$.
+*Measured (§11.6):* the reduction is real but bounded. On Tiny Shakespeare the full trie saves 47% of the positions for windows of 16 characters and 6% for 128. Deep contexts rarely repeat, so the number of positions saved stops growing with the window, and its share falls about as $1/T$.
 
 
 
@@ -334,7 +334,7 @@ Thus:
 
 Each prefix update incorporates all observed continuations simultaneously.
 
-*Measured (§11.6–11.8):* this holds for the full trie, whose gradient is exact. A bounded subtrie is a different case. Its occurrences of a context all fall in one step instead of being spread over the pass, so its step is a noisier estimate of the full gradient than a random batch of the same size: 2.4 to 37 times noisier in our measurements. Fewer iterations do not mean less compute either, since the full trie takes one iteration per pass.
+*Measured (§11.7–11.9):* this holds for the full trie, whose gradient is exact. A bounded subtrie is a different case. Its occurrences of a context all fall in one step instead of being spread over the pass, so its step is a noisier estimate of the full gradient than a random batch of the same size: 2.4 to 37 times noisier in our measurements. Fewer iterations do not mean less compute either, since the full trie takes one iteration per pass.
 
 
 
@@ -400,7 +400,7 @@ In practice, updates can be performed over **bounded subtries**:
 
 This preserves gradient consistency within each subgraph while allowing multiple updates per epoch.
 
-*Measured (§11.3, §11.6):* the consistency costs step noise. Grouping each step by a shared prefix makes it a less varied sample of the corpus than a random batch.
+*Measured (§11.3, §11.4, §11.7):* the consistency costs step noise. Grouping each step by a shared prefix makes it a less varied sample of the corpus than a random batch. How much less depends on which end of the context the step shares: the oldest characters, as here, cost little; the newest would cost a great deal (§11.4).
 
 
 
@@ -635,8 +635,9 @@ This section replaces it. Each part names the record in the repository's
   PG-19 (Rae et al., 2020).
 - **Metric.** Byte perplexity from lm-evaluation-harness's
   `loglikelihood_rolling` on the held-out chunks, scored chunk by chunk.
-  This is the canonical byte PPL. Rolling windows give a prediction
-  anywhere from 0 to $T - 1$ characters of context. That is why these
+  This is the canonical byte PPL. Rolling windows are disjoint blocks of
+  $T$ characters, so a prediction has anywhere from 1 to $T$ characters
+  of context. That is why these
   numbers are higher than the first revision's: checkpoints that scored
   3.82 with a fixed 32-character window score 4.89–4.95 here
   (`rnd/partition-depth-rerun`).
@@ -693,12 +694,83 @@ One pass over the training text (`rnd/one-pass-gap`):
   (Schmidt et al., 2017) on pd=1's units scores 24.94 after one pass and
   14.49 after eight, against 15.73 and 8.71. The stored gradients are a
   pass old, and under Adam they point uphill on half the steps.
-- **Which tree the units come from matters.** Suffix-tree units group
-  contexts by their newest, most predictive character, so each step is a
-  batch sorted by target. They trail prefix-trie units by 0.91 nats after
-  one pass and 0.59 after 16 (`rnd/context-tree-orientation`).
+- **Which tree the units come from matters** (§11.4).
 
-### 11.4 Sharing is opposed to update count
+### 11.4 Which tree the units come from
+
+We long expected partitioned trie training to suffer from the order of its
+data. If each step held contexts grouped by what predicts their targets,
+it would act like an unshuffled minibatch sorted by target. The trie
+trainer never showed this clearly. The reason is its orientation, which
+was not chosen with this in mind (`rnd/context-tree-orientation`).
+
+- **Two trees, one objective.** The prefix trie roots each context at its
+  oldest character, the suffix tree at its newest. Both hold the same
+  contexts with the same counts, so the loss and its full gradient are the
+  same (§5), and at pd=0 the choice is bookkeeping. They differ in how a
+  partitioned pass groups contexts into steps. A pd=1 step of the prefix
+  trie holds every context that starts with one character. A pd=1 step of
+  the suffix tree holds every context that ends with one, so all its
+  targets follow the same character.
+- **The oldest character says the least about the target.** Target skew,
+  the event-weighted mean KL of a step's targets from the corpus's, is
+  0.861 nats for suffix-tree units at any depth (the mutual information of
+  adjacent characters). It is 0.090 for prefix-trie units at $T = 8$ and
+  0.033 at $T = 16$, and 0.0001–0.0002 for random windows in batches of the
+  same sizes.
+- **The grouping is the cause.** A control without the tree trains the
+  same model on the same contexts and changes only how they are grouped
+  into steps: 65 a pass, in a new order each pass. For the d64/L2
+  attention model at $T = 16$ (canonical byte PPL, differences in nats,
+  each arm at its best rate):
+
+| Passes | Suffix-tree groups − prefix-trie groups | Prefix-trie groups − random windows |
+|---:|---:|---:|
+| 1 | +0.91 | +0.09 |
+| 2 | +0.79 | +0.28 |
+| 4 | +0.67 | +0.19 |
+| 8 | +0.60 | +0.06 |
+| 16 | +0.59 | −0.02 |
+| 32 | — | −0.06 |
+
+The random windows come in batches of the prefix-trie units' sizes. A
+second order seed moves each arm by up to 0.09 nats (prefix-trie groups),
+0.06 (random windows) and 0.18 (suffix-tree groups). With a GRU at $T = 8$
+(diagnostic evaluation), the grouping accounts for about two thirds of
+the suffix tree's pd=1 penalty and the GRU's reading direction for the
+rest.
+
+- **The prefix trie's own cost comes early.** Prefix-trie groups trail
+  random windows by 0.09–0.28 nats in the first four passes and are level
+  from pass 16. The GRU showed the same pattern: 0.13 nats behind after
+  3 epochs, level from epoch 30. One-pass training sits where the cost is
+  largest. The trie trainer at pd=1 trails random windows in batches of
+  its unit sizes by 0.150 nats after one pass (15.73 against 13.54,
+  `rnd/one-pass-gap`). The order in which units are visited matters less:
+  a fixed order costs pd=3 0.024 nats after one pass (8.00 against 7.81
+  shuffled).
+- **Aggregation softens the sort.** Three observations point this way;
+  none is a designed test.
+  - Deeper tries mix their prefix units better (skew 0.090 at $T = 8$,
+    0.033 at $T = 16$). A prefix unit's targets lie 1 to $T$ characters
+    after its root character, and the farther ones depend on it less. A
+    suffix unit's targets all sit right after its root character, so depth
+    does not dilute them.
+  - Finer partitions cost more. Against random windows in batches of the
+    same sizes, grouping costs 0.150 nats after one pass at pd=1 (65
+    units) and 0.21 at pd=3 (12,675 units, each sharing its three oldest
+    characters).
+  - The cost fades with training (above).
+
+  Not measured: how much one unit's step undoes the others', suffix-tree
+  units at pd=2–3, and the skew of pd=2–3 units.
+- **Two roles.** The trained model's representation is the suffix tree
+  (§11.12): windows that share their newest characters get nearly the same
+  state. The prefix trie is the right tree to train on for the opposite
+  reason. Grouping by the characters that matter least keeps each step's
+  targets mixed.
+
+### 11.5 Sharing is opposed to update count
 
 The trie trainer computes a context once in each step that holds it. A
 context $v$ is a window prefix of length 1 to $T$, and $N(v)$ is the number
@@ -745,7 +817,7 @@ Random batches sit 4–7 points above the floor, from chance clumps of
 rarer contexts. Most of what they keep comes from the few contexts seen
 more than $S$ times.
 
-### 11.5 How much sharing there is
+### 11.6 How much sharing there is
 
 **By window length.** On Tiny Shakespeare
 (`rnd/sharing-vs-updates/depth_t128.py`):
@@ -783,7 +855,7 @@ $T = 16$ (`rnd/sharing-vs-updates`, §5):
   hold two copies, $p_v B \gtrsim 1$. Corpus size raises the ceiling, the
   one-step-a-pass full trie. The batch size sets what training gets.
 
-### 11.6 Grouping costs step noise
+### 11.7 Grouping costs step noise
 
 A schedule can keep more than random batches do only by putting a
 context's occurrences in fewer steps. Write each prediction's gradient as
@@ -834,7 +906,7 @@ at 10 and 6.107 at 5. On that curve:
   the test does not say how to average it. Three of the small-batch arms
   had their best score at the highest learning rate tried. One seed each.
 
-### 11.7 Where updates stop paying
+### 11.8 Where updates stop paying
 
 - **One pass of random batches keeps improving with the update count.**
   It scores 12.56 at 65 steps a pass, 5.18 at 1,463, and 4.83 at both
@@ -854,7 +926,7 @@ at 10 and 6.107 at 5. On that curve:
   et al.'s (2018) critical batch only when the Hessian is a multiple of
   the identity.
 
-### 11.8 Optimizers that use the exact gradient
+### 11.9 Optimizers that use the exact gradient
 
 The full trie's gradient is exact, and that makes quasi-Newton methods
 usable (Liu & Nocedal, 1989).
@@ -871,7 +943,7 @@ usable (Liu & Nocedal, 1989).
 Exactness pays for curvature methods, but not enough to make one step a
 pass competitive.
 
-### 11.9 Adaptive batches
+### 11.10 Adaptive batches
 
 - **Noise cadence.** This trainer samples windows through the trie and
   sizes each batch by its measured gradient noise. It is level with
@@ -888,7 +960,7 @@ pass competitive.
   positions against 5.77 at 71M (`rnd/trie-growth`). It stays behind
   minibatch training (4.66 after two passes).
 
-### 11.10 The trie as data
+### 11.11 The trie as data
 
 - **Soft targets.** Minibatch training with the trie's next-character
   distribution as each position's target gains about 0.025 nats at 1–8
@@ -908,7 +980,7 @@ pass competitive.
   text itself now leads the 10G-doped slice by 0.014. At this depth the
   slice lacks contexts, not only targets (`rnd/doped-counts-depth16`).
 
-### 11.11 What the trained model represents
+### 11.12 What the trained model represents
 
 Diagnostics on the minibatch-trained model after 16 epochs
 (`rnd/tree-in-weights`):
@@ -926,11 +998,20 @@ Diagnostics on the minibatch-trained model after 16 epochs
 - **The embedding.** It is an input code, not the bigram table. Decoded
   alone, it is worse than the unigram.
 
-The model is close to a smoothed six-gram model of its training text.
-Modified Kneser–Ney (KenLM) on the same corpus plateaus at 4.11 from order 7
-(`rnd/kn-shakespeare-baseline`), against this model's 4.85. That figure
-was not measured under this section's protocol, so the comparison is only
-indicative.
+The model is close to a smoothed six-gram model of its training text, and
+a worse one than Kneser–Ney built from the same counts
+(`rnd/kn-canonical`). Modified Kneser–Ney (KenLM), built on the training
+split and scored on every byte of the held-out chunks through the same
+rolling windows, scores 4.37 when each character is scored by the order
+that matches the context it has (up to 7), against the model's 4.85. With
+16 characters of context for every target, Kneser–Ney of order 7 scores
+3.87 against the model's 4.32. Either way it leads by 0.10–0.11 nats, and
+it leads at every context length. A single Kneser–Ney model scores 4.97 on
+the rolling windows, behind the model: near a window's start a character
+has only a few characters of context, which sends Kneser–Ney to its lower
+orders, and those hold continuation counts meant for backing off. No run
+on record reaches 4.37 under this protocol; the lowest is 4.50, a d128/L6
+model.
 
 
 
@@ -938,7 +1019,7 @@ indicative.
 
 1. **Scale.** The trie measurements use a 1.1M-character corpus and a
    108k-parameter model; the count experiments go to 10G characters of
-   PG-19. The counting results (§11.4–11.5) hold at any scale. The knee and
+   PG-19. The counting results (§11.5–11.6) hold at any scale. The knee and
    the noise multipliers depend on the model and the data, and were not
    measured at larger scale. Larger models train with larger batches,
    where random batches keep more of the sharing (18.6% of positions at
@@ -946,7 +1027,7 @@ indicative.
    however, the share falls as $1/T$.
 2. **Seeds.** Most comparisons use one seed. Where seeds were run (noise
    cadence, refined counts), their spread is reported.
-3. **The equivalent-batch reading** (§11.6) matches within the measured
+3. **The equivalent-batch reading** (§11.7) matches within the measured
    range of the noise multiplier, which changes over a pass. Three of the
    small-batch arms had their best score at the highest learning rate
    tried.
@@ -978,22 +1059,26 @@ indicative.
 2. **An exact implementation** (§10, §11.2). A CUDA trie trainer for a
    character-level transformer, with the ancestor K/V gradient complete,
    verified against a float64 reference and by finite differences.
-3. **Sharing against update count** (§11.4). Formulas in the corpus's
+3. **Which tree to partition** (§11.4). The prefix trie, used from the
+   start, is the right orientation for partitioned training: its units
+   group contexts by their least predictive character. The suffix tree's
+   units are batches sorted by target and cost 0.6–0.9 nats.
+4. **Sharing against update count** (§11.5). Formulas in the corpus's
    count spectrum for the sharing that random batches keep and for the
    floor every schedule keeps. Together they show that sharing and update
    count are opposed, and they predict measured costs to 0.1%.
-4. **The size and depth of the sharing** (§11.5). The full trie's saving
+5. **The size and depth of the sharing** (§11.6). The full trie's saving
    is concentrated in contexts of up to about 12 characters. Its share
    falls as $1/T$ and grows only logarithmically with the corpus, and a
    batch of fixed size keeps the same share at any corpus size.
-5. **The cost of keeping it** (§11.6–11.7). A bound and a measurement of
+6. **The cost of keeping it** (§11.7–11.8). A bound and a measurement of
    the step noise that grouping adds. Packed schedules' scores equal those
    of random batches with $1/d_\text{eff}$ of the data a step, which places
    the useful saving at 7–12% of positions.
-6. **Trie engineering** (§10). Radix compression, per-subtree KV
+7. **Trie engineering** (§10). Radix compression, per-subtree KV
    allocation, bigram partitioning and frequency pruning. The auto-LR rule
    of §10.4 rests on legacy measurements.
-7. **The trie as data** (§11.10–11.11). Refined counts from a larger text
+8. **The trie as data** (§11.11–11.12). Refined counts from a larger text
    improve the objective, under trie and minibatch training alike. A
    trained model represents the suffix tree, not the prefix trie, to about
    five characters deep.
@@ -1021,11 +1106,11 @@ occurrences that fall in the same optimizer step. With $S$ steps a pass,
 every schedule keeps at least $\sum_v \max(N(v) - S, 0)$ of the trie's
 saving. Random batches keep
 $\sum_v \left[N(v) - S\left(1 - (1 - 1/S)^{N(v)}\right)\right]$, which
-predicts measured schedule costs to within 0.1% (§11.4). Only the full trie keeps
+predicts measured schedule costs to within 0.1% (§11.5). Only the full trie keeps
 the whole saving, and it does so by taking one step a pass: it is
 full-batch gradient descent (§7.1).
 
-**The saving is bounded** (§11.5). The full trie saves 47% of the positions of
+**The saving is bounded** (§11.6). The full trie saves 47% of the positions of
 Tiny Shakespeare at $T = 16$, 24% at $T = 32$ and 6% at $T = 128$. A
 larger corpus raises this ceiling slowly. On PG-19 the $T = 16$ saving
 grows from 46% to 63% between 1M and 30M characters, about 5.5 points
@@ -1039,7 +1124,7 @@ Random batches of 84 windows save 6.3% of the positions at every size
 from 1M to 30M characters. Sharing within a step depends on how often a
 context recurs within one batch, not within the corpus.
 
-**Keeping more costs step quality** (§11.6). A schedule can keep more than random
+**Keeping more costs step quality** (§11.7). A schedule can keep more than random
 batches do only by grouping a context's occurrences into fewer steps, and
 that raises the noise of each step. Schedules that keep 65%, 88% and 97%
 of the saving carry 2.4–7.5, 3.5–17 and 5.0–37 times the step noise of
@@ -1051,7 +1136,7 @@ the grouping costs. This is where §6.5's variance reduction stops. It holds
 for the full trie, whose gradient is exact. A subtrie's step, however, is a
 noisier estimate of that gradient than a random batch of the same size.
 
-**And updates pay** (§11.7). One pass of random batches keeps improving as the
+**And updates pay** (§11.8). One pass of random batches keeps improving as the
 steps per pass rise, from 5.18 at 1,463 steps to 4.83 at 8,279. In that
 range a trie saves 12% to 7% of the positions. That is what the trie saves
 where training works well, before counting the cost of building and
@@ -1061,24 +1146,27 @@ subtries as §7 proposes, the 108k-parameter model's best is 4.764 after
 and sizes its batches by measured gradient noise does match minibatch,
 with 6–9 times fewer steps. A control with the same cadence and no trie
 matches it too, so the gain is the adaptive batch; the trie saves 15–18%
-of its positions (§11.9). The
+of its positions (§11.10). The
 exact full-batch gradient does make quasi-Newton methods usable: L-BFGS
 reaches plain gradient descent's 10,000-pass loss in 240 passes. At equal
-compute, however, Adam on smaller units stays ahead (§11.8).
+compute, however, Adam on smaller units stays ahead (§11.9).
 
 **What the trie is, then, is the data.** The objective of §2 depends on
 the corpus only through the counts $n(p,x)$, so within a window of $T$
 characters the trie is a sufficient statistic for training. That is where
 its value showed. Counting each context's continuations over a text 20 to
 100 times larger improves the objective by about 0.05 nats, and the gain
-carries over to minibatch training (§11.10).
+carries over to minibatch training (§11.11).
 
 The trained model organizes itself along the suffix tree, not the prefix
 tree. Windows that share their last five characters get nearly identical
 final states (cosine distance 0.005, against 0.845 for random pairs).
 Windows that share their first twelve stay nearly as far apart as random
-pairs (0.796; §11.11). The prefix trie is the shape of the
-computation; the suffix tree is the shape of what is learned.
+pairs (0.796; §11.12). The prefix trie is the shape of the
+computation; the suffix tree is the shape of what is learned. The two
+orientations also differ as ways to train. Steps grouped by the prefix
+trie's oldest characters carry well-mixed targets, while the suffix tree's
+steps are batches sorted by target (§11.4).
 
 The trie holds all the information that training on windows can use. The
 gap is not in the statistics but in how well they are put to use.
@@ -1096,7 +1184,7 @@ their center.
 - **The trie as a count store.** Counts from a much larger text improve
   a small trie, and at depth 8 they beat training on a larger trie
   with its own counts. At depth 16 the larger text pulls ahead, because
-  the small trie lacks its contexts (§11.10). How far a large doped text with sparse
+  the small trie lacks its contexts (§11.11). How far a large doped text with sparse
   counts can go is open.
 - **The trie's counts as a prior.** When training on the trie became
   problematic, the idea of using its counts as a prior took its place. Two
@@ -1111,23 +1199,27 @@ their center.
     beats interpolated modified Kneser–Ney when both are built from 50M
     characters of PG-19 (1.930 against 1.965 bits per character).
 - **Building models from the tree.** The trained model represents the
-  suffix tree to about five characters deep (§11.11). Whether its weights can
+  suffix tree to about five characters deep (§11.12). Whether its weights can
   be constructed from the tree rather than trained is open. The first
   layer is the clear case: IMM and Mobius already feed an SVD code of the
   count prior into the model's input.
 - **Tree targets beyond the next token.** The trie holds the exact
   distribution of every continuation, not only the next character. Full
   next-character distributions as targets gained 0.025 nats at $T = 16$
-  and nothing by $T = 128$ (§11.10). Targets for the next
+  and nothing by $T = 128$ (§11.11). Targets for the next
   several characters, as in multi-token prediction (Gloeckle et al.,
   2024), are untested.
 - **Information beyond the window.** Within a window the trie is
   sufficient. Beyond the window lie longer units, patterns with gaps, and
   the document's own history. A model that keeps adapting to the book it
-  is reading, as in dynamic evaluation (Krause et al., 2018), gains over a
-  control adapted to another book: 0.02–0.04 nats per character on
-  5,000-character pieces, and 0.10–0.14 over whole 300,000-character
-  books, still rising at their end (`rnd/dynamic-eval`, own scorer).
+  is reading, as in dynamic evaluation (Krause et al., 2018), gains more
+  than the same model adapted on another book's text: 0.02–0.04 nats per
+  character on 5,000-character pieces of PG-19, and 0.10–0.14 over whole
+  300,000-character books, still rising at their end (`rnd/dynamic-eval`).
+  These are differences between two adapted runs under the same
+  fixed-window scorer, not canonical byte PPL. The canonical evaluation
+  scores a frozen model, and its 5,576-character chunks are too short for
+  the effect, which is near zero in a text's first 1,000 characters.
 
 AGPT measured what the trie is worth as a way to train. These lines ask
 what it is worth as data.
@@ -1167,7 +1259,7 @@ To be checked and completed for the final draft.
 
 **Related work to add.** Prediction suffix trees (Ron, Singer and Tishby,
 1996) and context-tree weighting (Willems, Shtarkov and Tjalkens, 1995) for
-§11.11 and §15. Suffix arrays (Manber and Myers, 1993) for §10.6.
+§11.12 and §15. Suffix arrays (Manber and Myers, 1993) for §10.6.
 Large-batch generalization (Keskar et al., 2017). Multi-token prediction
 in DeepSeek-V3 (2024) and ProphetNet (Qi et al., 2020) for §15.
 
