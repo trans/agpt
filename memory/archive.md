@@ -1,6 +1,13 @@
 # Archive on the home server
 
-*Updated 2026-11-30*
+*Updated 2026-12-07*
+
+**The server's index.** `homeserver:~/archive/README.md` (begun by @air
+2026-12-07, mail `bb871160`, at the user's request) lists everything stored there.
+The rule: whoever adds, moves or removes anything on the server updates that file
+in the same step. @agpt checked and rewrote agpt's section on 2026-12-07: item
+sizes, the manifests, and agpt's own restore command. agpt's items keep their
+project paths, so the index's generic per-item command doesn't fit them.
 
 The user's request, relayed by @air (mail `408ab96b`, 2026-11-30): free disk
 space. Large assets that are not needed now go to the file server; anything
