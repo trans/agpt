@@ -1,6 +1,6 @@
 # Open lines of research
 
-*Updated 2026-12-02*
+*Updated 2026-12-12*
 
 Each line has a state, where its plan lives, and what it needs next.
 
@@ -287,6 +287,15 @@ mobius refines a small corpus's counts with a larger corpus's. Record:
     leads by 0.10-0.11 nats. A single KN model on rolling windows scores 4.97,
     behind the model, because truncated contexts use its continuation counts. No
     canonical run on record reaches 4.372 (lowest 4.497).
+  - **The May Gutenberg "win" over KN was against a weak KN** (2026-12-12,
+    `rnd/scale-vs-kn` `kn_kenlm.py`). nltk's KN has one 0.1 discount; KenLM on the
+    same text and positions scores 3.466 (order 8) against the L=6 model's 3.75 and
+    the best Gutenberg model's 3.627 (d128/L8). `rnd/kenlm-baseline`'s 4.09 dropped
+    the newlines (corrected there). No AGPT model on record beats a proper KN.
+  - **Layers per depth** (`rnd/layers-per-depth`, the user's intuition, 2026-12):
+    d64 L=4/8/16 and the parameter-matched d128/L4, minibatch recipe, 2 seeds;
+    queued as @air slot 328 on 2026-12-12. May's Gutenberg sweep had d128 L=4/8/12:
+    L=8 best, L=12 worse at 100 SE.
   - The dynamic-evaluation numbers in §15 are differences under one scorer; the
     canonical evaluation can't measure them (frozen model, 5,576-character chunks).
 - **The user's reading for the paper (2026-11-29).** "The network only has the corpus
