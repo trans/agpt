@@ -25,11 +25,28 @@ headline:
   value: 3.96}
 tags: [baseline, targets]
 related: [kn-shakespeare-baseline, scale-vs-kn]
+superseded_by: [scale-vs-kn]
 ---
 
 # KenLM KN Baseline + Per-Trie-Node Distribution Extractor
 
 **Date:** 2026-05-24
+
+**Correction (2026-12-12).** Superseded by `rnd/scale-vs-kn`'s KenLM rerun
+(`kn_kenlm.py`), which scores KenLM order 8 at 3.466 on the model's 10k positions and 3.869
+over the whole held-out. Three statements below are wrong:
+
+- **The newlines.** `src/tools/kenlm_baseline.sh` turns newlines into spaces and then drops
+  them, in training and held-out text alike, so the last word of every line is glued to the
+  first word of the next. That is the likely reason these figures (4.155 at order 6, 4.089
+  at 8) sit above the rerun's (3.931 and 3.869 over the whole held-out, newlines as
+  tokens): both used the same discounts. Not checked by rerunning the wrapper.
+- **`--discount_fallback`** does not substitute one discount for every order. lmplz
+  substitutes D1 0.5, D2 1, D3+ 1.5 only where its closed-form estimate fails, here the
+  1-grams; orders 2 and up keep their estimated discounts (lmplz's log, order 8).
+- **nltk's KN is not modified KN.** `KneserNeyInterpolated(order)` uses one fixed discount,
+  0.1, for every order. It agrees with KenLM at orders 3 and 4 and is 0.10 nats worse at
+  order 6 (3.96 against 3.583 on the same positions).
 **Status:** Three tools live: KN baseline sweep, trie-context dumper, per-node KN distribution extractor. Pipeline is ready for the "KN as soft target" experiment.
 
 ## Why

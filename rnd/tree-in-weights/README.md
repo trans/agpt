@@ -146,9 +146,11 @@ already leans this way, but weakly (last 4: 0.434, first 4: 0.506, random 0.612)
   leads by 0.10–0.11 nats, and at every context length. (One KN model on the rolling
   protocol scores 4.97, behind the model, because truncated contexts fall to its
   continuation-count lower orders.) So the small model is a worse smoothed six-gram than
-  Kneser–Ney built from the same counts. Larger AGPT models beat KN
-  narrowly (`rnd/scale-vs-kn`: L=6 3.75 against KN order 6 3.96, legacy PPL, with 3× the
-  context); on the canonical protocol no run on record reaches KN's 4.372 (lowest 4.497,
-  d128/L6). Mobius beat KN on PG-19 with evidence from past the character n-gram (unit
-  orders: 1.9300 against 1.9647 bits/char at 50M, mobius `4e454b0`). In both cases the
-  gain over the tree's own smoothing came with longer reach.
+  Kneser–Ney built from the same counts. No AGPT model on record beats a properly built KN:
+  on the canonical protocol no run reaches KN's 4.372 (lowest 4.497, d128/L6), and the May
+  Gutenberg "win" (`rnd/scale-vs-kn`, L=6 3.75 against nltk's KN order 6 3.96) was against
+  nltk's single 0.1 discount; KenLM scores 3.466 at order 8 on the same positions, ahead of
+  the best Gutenberg model on record (d128/L8, 3.627, `rnd/dmodel-scaling-100se`) by 0.045
+  nats (2026-12-12). Mobius beat KN on PG-19 with evidence from past the character n-gram
+  (unit orders: 1.9300 against 1.9647 bits/char at 50M, mobius `4e454b0`): its gain over
+  the tree's own smoothing came with longer reach.

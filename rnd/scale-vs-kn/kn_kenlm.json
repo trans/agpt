@@ -1,0 +1,127 @@
+{
+ "train": "data/gutenberg_5m.txt",
+ "train_sha256": "bebb2d90b3a6486aa3c49ec78f11e95668f509530a3f97513c38a5876f6a5ced",
+ "heldout": "scripts/build_proper_heldout.py <out> 200000 (war_peace tail)",
+ "heldout_sha256": "f9d340e41932bf0f5cf741cfcad216709ec6e49021829a26ce27baf30ff72984",
+ "heldout_chars": 200000,
+ "heldout_build_log": [
+  "war_peace raw: 3227615 chars, preprocessed: 3196218 chars",
+  "Held-out: last 200000 chars of preprocessed war_peace",
+  "  starts at war_peace position 2996218 of 3196218 preprocessed",
+  "\u2713 Disjoint from data/gutenberg_5m.txt",
+  "Wrote /home/trans/.cache/tmp/claude/claude-1000/-home-trans-Projects-air-agpt/9e0ccc86-85c9-431a-8ca2-f0b99a2c7583/scratchpad/kngut/gut_holdout_proper.txt (200000 chars)"
+ ],
+ "kenlm": {
+  "source": "tools/kenlm",
+  "commit": "4cb443e60b7bf2c0ddf3c745378f76cb59e254e5",
+  "build": "cmake Release, KENLM_MAX_ORDER=12",
+  "lmplz": "-o N -S 1G"
+ },
+ "recorded_2026_05_23": {
+  "agpt_d64_L6_200SE_3seeds": "3.75 +- 0.014 (legacy positions)",
+  "nltk_kn_order6": 3.96
+ },
+ "orders": {
+  "2": {
+   "discount_fallback": true,
+   "oov_words": 0,
+   "legacy_ppl": 11.853093070477275,
+   "legacy_nats": 2.4725888521273878,
+   "all_ppl": 12.089505132792084,
+   "all_nats": 2.4923377318445565,
+   "nltk_positions_ppl": 11.8483805826011,
+   "nltk_positions_nats": 2.4721911985462435
+  },
+  "3": {
+   "discount_fallback": true,
+   "oov_words": 0,
+   "legacy_ppl": 7.220707070017231,
+   "legacy_nats": 1.976952880245047,
+   "all_ppl": 7.567872379582065,
+   "all_nats": 2.023911968444346,
+   "nltk_positions_ppl": 7.216477552528496,
+   "nltk_positions_nats": 1.976366960244671
+  },
+  "4": {
+   "discount_fallback": true,
+   "oov_words": 0,
+   "legacy_ppl": 4.751556908314647,
+   "legacy_nats": 1.5584723345131468,
+   "all_ppl": 5.220591073938605,
+   "all_nats": 1.6526106280395139,
+   "nltk_positions_ppl": 4.75164432206057,
+   "nltk_positions_nats": 1.5584907312078617
+  },
+  "5": {
+   "discount_fallback": true,
+   "oov_words": 0,
+   "legacy_ppl": 3.851476048603171,
+   "legacy_nats": 1.3484564640723913,
+   "all_ppl": 4.236777101059161,
+   "all_nats": 1.4438028625332238,
+   "nltk_positions_ppl": 3.850149926995089,
+   "nltk_positions_nats": 1.3481120896181165
+  },
+  "6": {
+   "discount_fallback": true,
+   "oov_words": 0,
+   "legacy_ppl": 3.583211730719479,
+   "legacy_nats": 1.2762595297165675,
+   "all_ppl": 3.931103467471817,
+   "all_nats": 1.3689201669968747,
+   "nltk_positions_ppl": 3.582289733460532,
+   "nltk_positions_nats": 1.2760021863139754
+  },
+  "7": {
+   "discount_fallback": true,
+   "oov_words": 0,
+   "legacy_ppl": 3.4699630395207803,
+   "legacy_nats": 1.2441439424671072,
+   "all_ppl": 3.85646184582744,
+   "all_nats": 1.3497501428715486,
+   "nltk_positions_ppl": 3.4686543081648407,
+   "nltk_positions_nats": 1.2437667112967226
+  },
+  "8": {
+   "discount_fallback": true,
+   "oov_words": 0,
+   "legacy_ppl": 3.4659798047305914,
+   "legacy_nats": 1.2429953645974408,
+   "all_ppl": 3.868661119082989,
+   "all_nats": 1.352908483121075,
+   "nltk_positions_ppl": 3.464678360304208,
+   "nltk_positions_nats": 1.2426198030243
+  },
+  "9": {
+   "discount_fallback": true,
+   "oov_words": 0,
+   "legacy_ppl": 3.4804060361465172,
+   "legacy_nats": 1.2471489640337419,
+   "all_ppl": 3.89154653041628,
+   "all_nats": 1.35880664428178,
+   "nltk_positions_ppl": 3.480638874997641,
+   "nltk_positions_nats": 1.2472158617061984
+  },
+  "10": {
+   "discount_fallback": true,
+   "oov_words": 0,
+   "legacy_ppl": 3.4974477835997817,
+   "legacy_nats": 1.2520334978105347,
+   "all_ppl": 3.908320726001999,
+   "all_nats": 1.3631077999026124,
+   "nltk_positions_ppl": 3.4981612199104637,
+   "nltk_positions_nats": 1.2522374647025658
+  },
+  "12": {
+   "discount_fallback": true,
+   "oov_words": 0,
+   "legacy_ppl": 3.5088909579955865,
+   "legacy_nats": 1.2553000211668557,
+   "all_ppl": 3.922570250209292,
+   "all_nats": 1.3667471150145278,
+   "nltk_positions_ppl": 3.509459222218239,
+   "nltk_positions_nats": 1.255461957864029
+  }
+ },
+ "wall_seconds": 72.5903069972992
+}

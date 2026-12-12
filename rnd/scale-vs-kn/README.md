@@ -2,16 +2,18 @@
 title: AGPT scaling vs Kneser-Ney
 kind: experiment
 status: concluded
-outcome: positive
+outcome: negative
 question: >-
   On a provably disjoint Gutenberg held-out set, can AGPT at moderate scale beat a classical
   Kneser-Ney character model?
 answer: >-
-  Narrowly. AGPT at L=6 with 200 SE reached 3.75 +- 0.014 over 3 seeds, against 3.96 for KN
-  order 6 (legacy sliding-window PPL, d=16, 10k positions). L=4 with 100 SE reached 3.99.
-  The win is small given AGPT's 3x longer context.
+  Not against a properly built KN. AGPT at L=6 with 200 SE reached 3.75 +- 0.014 over 3 seeds
+  (legacy sliding-window PPL, d=16, 10k positions), which beat nltk's KN order 6 (3.96), but
+  nltk's KN uses one fixed discount of 0.1. KenLM's modified KN, rerun 2026-12-12 on the same
+  text and the same 10k positions, scores 3.583 at order 6, 3.470 at order 7 and 3.466 at
+  order 8, ahead of the model by 0.08 nats.
 opened: 2026-05-23
-updated: 2026-05-23
+updated: 2026-12-12
 code: main
 eval: legacy
 family: attention
@@ -20,20 +22,56 @@ headline:
   metric: >-
     legacy sliding-window PPL (d=16, 10k positions, disjoint Gutenberg held-out)
   value: 3.7544
-- label: AGPT L=4, 100 SE, 3-seed mean
+- label: Kneser-Ney order 8 (KenLM, 2026-12-12)
   metric: >-
-    legacy sliding-window PPL (d=16, 10k positions, disjoint Gutenberg held-out)
-  value: 3.99
-- {label: Kneser-Ney order 6 (nltk), metric: PPL on disjoint Gutenberg held-out (10k positions),
+    PPL at the same 10k positions, 16 characters of context
+  value: 3.466
+- {label: Kneser-Ney order 6 (nltk, one fixed discount 0.1), metric: PPL on disjoint Gutenberg held-out (10k positions),
   value: 3.96}
-tags: [scaling, baseline, evaluation]
-related: [kenlm-baseline, kn-shakespeare-baseline, gutenberg-5m]
+tags: [scaling, baseline, evaluation, kneser-ney]
+related: [kenlm-baseline, kn-shakespeare-baseline, kn-canonical, gutenberg-5m, layers-per-depth]
 ---
 
 # AGPT Scaling vs Kneser-Ney Baseline (Proper Held-out)
 
 **Date:** 2026-05-23 (evening)
-**Status:** Closed. AGPT at moderate scale (L=6, 200 SE) edges out classical KN order 6 on properly disjoint held-out. Modest win, monotone trajectory, well-conditioned for further scaling.
+**Status:** Closed. **Superseded 2026-12-12: the win was against a weak KN; see [KenLM rerun](#kenlm-rerun-2026-12-12).** The May reading: AGPT at moderate scale (L=6, 200 SE) edges out classical KN order 6 on properly disjoint held-out. Modest win, monotone trajectory, well-conditioned for further scaling.
+
+## KenLM rerun (2026-12-12)
+
+The user asked (December 2026) whether this "eked out" win measured KN fairly. nltk's
+`KneserNeyInterpolated` (in `src/tools/agpt_kn_baseline.py`) uses its default discount, one
+fixed 0.1 for every order, and order 6 was as far as its speed allowed. `kn_kenlm.py` (CPU,
+73 s) scores KenLM's interpolated modified Kneser–Ney, which estimates three discounts per
+order from the counts (`tools/kenlm` at `4cb443e`, the build of `rnd/kn-canonical`;
+`--discount_fallback`, which lmplz applies to the 1-grams only: its log at order 8 reads
+`Substituting fallback discounts for order 0` and nothing for orders 2–8). It writes `kn_kenlm.json`.
+
+- **Same text.** Trained on `data/gutenberg_5m.txt`, newlines included. The held-out was
+  rebuilt with `scripts/build_proper_heldout.py` (the `/tmp` file is gone); its inputs date
+  from 2026-04-17, before this experiment, and KenLM's orders 3 and 4 land within 0.03 of
+  nltk's (7.22 and 4.75 against 7.21 and 4.78), so it is the same held-out.
+- **Same positions.** Targets 16 to 10,015, each with its 16 preceding characters, as
+  `agpt_sliding_window_perplexity --pool deep_only --d 16 --max-positions 10000` scored the
+  model. nltk's own positions (order−1 to order+9,998) give the same figures within 0.005.
+
+| KN order | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 12 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| KenLM, the 10k positions | 11.85 | 7.22 | 4.75 | 3.85 | 3.58 | 3.470 | **3.466** | 3.48 | 3.50 | 3.51 |
+| KenLM, every held-out target (16 to 199,999) | 12.09 | 7.57 | 5.22 | 4.24 | 3.93 | **3.857** | 3.869 | 3.89 | 3.91 | 3.92 |
+| nltk (May) | | 7.21 | 4.78 | | 3.96 | | | | | |
+
+**Reading.** nltk and KenLM agree at orders 3 and 4 and part at order 6 (3.96 against 3.58),
+where counts are sparse and one small discount leaves too much mass on rare continuations. A
+proper KN at order 7 or 8 scores 3.47, ahead of the L=6 model's 3.75 by 0.08 nats, so the
+model did not beat KN. Nor did the best Gutenberg model on record, d128/L8 with 200 SE
+(3.627 ± 0.018, `rnd/dmodel-scaling-100se`, same scorer and positions), which trails by
+0.045 nats. That matches the canonical Shakespeare comparison (`rnd/kn-canonical`:
+KN ahead of the d64/L2 model by 0.10–0.11 nats). The model side is May's: the v1 trainer with
+`--mass-weight off` (every distinct context weighted equally, not the corpus loss), before the
+ancestor-gradient fix (2026-09-28) and the race fix (2026-09-24), scored by the legacy tool. A
+model trained and scored now might do better; no such run exists. The first 10k positions are
+easier than the rest of the held-out (KN order 7: 3.47 against 3.86 over all of it).
 
 ## Question
 
