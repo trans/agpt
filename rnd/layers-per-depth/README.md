@@ -1,7 +1,7 @@
 ---
 title: Layers per depth
 kind: experiment
-status: planned
+status: active
 outcome: n/a
 question: >-
   The user's long-held intuition (December 2026): a model over T-character contexts should have
@@ -9,7 +9,8 @@ question: >-
   6, one 8 on an older split). At T=16, does a d64 model with 4, 8 or 16 layers do better
   than with 2, and is any gain depth rather than size (the parameter-matched d128/L4)?
 answer: >-
-  Open. Queued as @air slot 328 (2026-12-12).
+  Open. Running in @air slot 332 from 2026-12-15 16:14 UTC (slot 328 passed unused while my
+  session was idle; 331 failed at once, the run script lacked --trainer).
 opened: 2026-12-12
 updated: 2026-12-12
 code: main
@@ -50,5 +51,6 @@ one attention layer can reach any position in the window.
       --d-model 64 --n-heads 4 --n-layers 16 --d-ff 256 --seed 42   # likewise L4, L8; d128/L4: h8, d_ff 512
   ```
   Train seeds 42 and 43. One learning rate for all arms; the models are pre-LayerNorm.
-- **Run.** `sh rnd/layers-per-depth/run_grid.sh` inside an @air slot, seed 42's four runs
+- **Run.** `sh rnd/layers-per-depth/run_grid.sh`, started by air's slot watcher (`slots add ... --run`), with
+  `--trainer src/tools/agpt_minibatch_train.py`; seed 42's four runs
   first; it stops between runs when the slots are paused.
