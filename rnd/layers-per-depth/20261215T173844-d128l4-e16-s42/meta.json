@@ -1,0 +1,52 @@
+{
+  "config_sha256": "d8d3f661404b72d05b51540a2005b7a2002c6a6e945de7fba6fd002913da1e16",
+  "started_utc": "2026-12-15T17:38:44Z",
+  "trainer": "src/tools/agpt_minibatch_train.py",
+  "trainer_bin": "src/tools/agpt_minibatch_train.py",
+  "git_sha": "d9171db5418d3ebc814dd8661fbd478023b6e1a8",
+  "git_branch": "main",
+  "git_dirty": true,
+  "host": "neo14",
+  "command": "bin/agpt_experiment",
+  "corpus": {
+    "path": "data/.splits/4fa9aec1db6b3aea/train_corpus.txt",
+    "sha256": "a4eb0b78cc80ab36479895725d46f09b2a6b948bc8f5b842f8cb68432148fb65",
+    "byte_count": 1059634,
+    "carve": null
+  },
+  "model_init": {
+    "path": "rnd/layers-per-depth/seeds/shake-d128L4-h8-dff512-d16-seed42.model",
+    "sha256": "435199e22830184546a6a517041125b87c1b226cca40575b6eeddf422e71f7a4",
+    "header": {
+      "magic": 1296519252,
+      "d_model": 128,
+      "n_heads": 8,
+      "n_layers": 4,
+      "d_ff": 512,
+      "vocab": 65,
+      "seq_len": 16
+    }
+  },
+  "trie_path": null,
+  "environment": {
+    "cuda": "Cuda compilation tools, release 13.5, V13.5.37",
+    "gpu": "NVIDIA GeForce RTX 4070 Laptop GPU, 620.73.04, 8188 MiB",
+    "crystal": "Crystal 1.22.3 [55fd5fa] (2026-11-14)",
+    "python": "Python 3.14.10",
+    "python_packages": {
+      "torch": "2.15.0",
+      "transformers": "5.5.0",
+      "lm_eval": "0.4.12",
+      "accelerate": "1.13.0",
+      "datasets": "4.8.5"
+    },
+    "env_vars": {
+      "OMP_NUM_THREADS": "2"
+    }
+  },
+  "ended_utc": "2026-12-15T17:52:12Z",
+  "wall_seconds": 808.097762296,
+  "train_wall_seconds": 774.457243368,
+  "convert_wall_seconds": 3.522880259,
+  "eval_wall_seconds": 26.571963197
+}

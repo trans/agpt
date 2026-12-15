@@ -17,8 +17,10 @@ answer: >-
   continuation counts. Scoring each character with the KN model whose order matches the
   context it has gives 4.372. With 16 characters of context for every target, KN order 7
   scores 3.866 against the model's 4.319. Used either way, KN leads the model by 0.10-0.11
-  nats, and by 0.01-0.14 at every context length. 4.372 is below every canonical rolling
-  score under rnd/ (lowest 4.497, a d128/L6 model; d64/L2 4.511).
+  nats, and by 0.01-0.14 at every context length. 4.372 was below every canonical rolling
+  score under rnd/ (lowest 4.497, a d128/L6 model; d64/L2 4.511). Deeper minibatch-trained
+  models went below it on 2026-12-15 (rnd/layers-per-depth: d64/L16 4.233 and 4.302,
+  d128/L4 4.361 and 4.337).
 headline:
 - label: 'KN, order matched to the context (up to 7), canonical rolling windows'
   metric: rolling byte PPL (canonical protocol replicated, 10 held-out chunks)
@@ -30,7 +32,7 @@ headline:
   metric: rolling byte PPL (canonical protocol replicated, 10 held-out chunks)
   value: 4.968
 opened: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-15
 code: main
 eval: canonical
 family: count-prior
@@ -117,7 +119,9 @@ to 8.
   `result.json` files under `rnd/`: the lowest are 4.497 (a d128/L6 model,
   `rnd/sampled-node-phase-rope`) and 4.511 (d64/L2 minibatch, 16 epochs,
   `rnd/noise-cadence`). The 4.45 attention figure of `rnd/vanilla-attn-torch` has no run
-  files left.
+  files left. **Later (2026-12-15):** `rnd/layers-per-depth`'s minibatch-trained d64/L16
+  (4.233 and 4.302 rolling, 3.627 and 3.729 fixed) and d128/L4 (4.361 and 4.337, 3.802 and
+  3.760) are below both KN figures. No trie-trained model is.
 - **The old figure.** `rnd/kn-shakespeare-baseline`'s 4.114 (order 7) is a fourth reading:
   another carve, KenLM's sentence protocol and per-token PPL without the newlines. It lies
   between this record's fixed (3.866) and matched rolling (4.372) figures, and is

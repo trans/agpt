@@ -31,7 +31,7 @@ headline:
   metric: mean KL, nats, 16-epoch model
   value: 0.017
 opened: 2026-11-29
-updated: 2026-11-29
+updated: 2026-12-15
 code: main
 eval: none
 family: attention
@@ -147,7 +147,9 @@ already leans this way, but weakly (last 4: 0.434, first 4: 0.506, random 0.612)
   protocol scores 4.97, behind the model, because truncated contexts fall to its
   continuation-count lower orders.) So the small model is a worse smoothed six-gram than
   Kneser–Ney built from the same counts. No AGPT model on record beats a properly built KN:
-  on the canonical protocol no run reaches KN's 4.372 (lowest 4.497, d128/L6), and the May
+  on the canonical protocol no trie-trained run reaches KN's 4.372 (lowest 4.497, d128/L6),
+  though deeper minibatch-trained ones now do (`rnd/layers-per-depth`, 2026-12-15: d64/L16
+  4.233 and 4.302, d128/L4 4.361 and 4.337, one recipe, 16 passes), and the May
   Gutenberg "win" (`rnd/scale-vs-kn`, L=6 3.75 against nltk's KN order 6 3.96) was against
   nltk's single 0.1 discount; KenLM scores 3.466 at order 8 on the same positions, ahead of
   the best Gutenberg model on record (d128/L8, 3.627, `rnd/dmodel-scaling-100se`) by 0.045
