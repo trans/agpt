@@ -1,6 +1,6 @@
 # Open lines of research
 
-*Updated 2026-12-12*
+*Updated 2026-12-15*
 
 Each line has a state, where its plan lives, and what it needs next.
 
@@ -294,7 +294,7 @@ mobius refines a small corpus's counts with a larger corpus's. Record:
     the newlines (corrected there). No AGPT model on record beats a proper KN.
   - **Layers per depth** (`rnd/layers-per-depth`, the user's intuition, 2026-12):
     d64 L=4/8/16 and the parameter-matched d128/L4, minibatch recipe, 2 seeds;
-    queued as @air slot 328 on 2026-12-12. May's Gutenberg sweep had d128 L=4/8/12:
+    running in @air slot 332 from 2026-12-15 (328 passed unused, 331 lacked --trainer). May's Gutenberg sweep had d128 L=4/8/12:
     L=8 best, L=12 worse at 100 SE.
   - The dynamic-evaluation numbers in §15 are differences under one scorer; the
     canonical evaluation can't measure them (frozen model, 5,576-character chunks).
