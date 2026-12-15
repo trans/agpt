@@ -293,9 +293,14 @@ mobius refines a small corpus's counts with a larger corpus's. Record:
     the best Gutenberg model's 3.627 (d128/L8). `rnd/kenlm-baseline`'s 4.09 dropped
     the newlines (corrected there). No AGPT model on record beats a proper KN.
   - **Layers per depth** (`rnd/layers-per-depth`, the user's intuition, 2026-12):
-    d64 L=4/8/16 and the parameter-matched d128/L4, minibatch recipe, 2 seeds;
-    running in @air slot 332 from 2026-12-15 (328 passed unused, 331 lacked --trainer). May's Gutenberg sweep had d128 L=4/8/12:
-    L=8 best, L=12 worse at 100 SE.
+    d64 L=4/8/16 and the parameter-matched d128/L4, minibatch recipe, 2 seeds; **done
+    2026-12-15 (slot 332), mixed.** Not monotone: rolling L=2 4.52, L=4 4.39, L=8 4.66
+    (memorizes: 0.42 nats train-to-held-out gap vs 0.07), L=16 4.23/4.30, d128/L4
+    4.36/4.34. L=16 and d128/L4 are the lowest canonical scores on record and the first
+    below KN (4.372 rolling, 3.866 fixed); no trie-trained model is. L=16 beats d128/L4 by
+    0.030/0.008 nats. One recipe on a 1M-char text, so not depth at its best; next (the
+    user's call): per-pass held-out per arm, a larger text, more starting weights.
+    May's Gutenberg sweep had d128 L=4/8/12: L=8 best, L=12 worse at 100 SE.
   - The dynamic-evaluation numbers in §15 are differences under one scorer; the
     canonical evaluation can't measure them (frozen model, 5,576-character chunks).
 - **The user's reading for the paper (2026-11-29).** "The network only has the corpus
