@@ -117,8 +117,10 @@ nats, L=8 +0.031 / +0.056, L=16 −0.058 / −0.077, d128/L4 −0.039 / −0.050
 - **Against Kneser-Ney** (`rnd/kn-canonical`: 4.372 rolling with KN's order matched to the
   context, 3.866 fixed): L=16's mean is 0.024 nats below rolling and 0.050 below fixed;
   d128/L4's 0.005 and 0.022; L=4's 0.005 above and 0.011 below; L=2's 0.034 and 0.027
-  above. These are the first canonical-split models below KN. They are minibatch-trained;
-  the paper's KN comparison concerns the trie-trained 16-epoch d64/L2 model (4.854).
+  above. These are the first canonical-split models below KN. The paper's KN comparison
+  model (`rnd/one-pass-gap` `cv-e16`, 4.854) is a d64/L2 also trained by minibatches, on
+  non-overlapping windows; no model with two layers, and no trie-trained model (lowest
+  4.497, d128/L6), is below KN.
 - **Seeds.** Each arm's two runs start from the same weights (`bin/agpt-seed` seed 42; L=2
   from `rnd/cudax-d16-linear-mass-rerun/seeds/`), and the train seed changes only the order
   of the windows, so the spread is order spread.

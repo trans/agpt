@@ -1010,11 +1010,12 @@ it leads at every context length. A single Kneser–Ney model scores 4.97 on
 the rolling windows, behind the model: near a window's start a character
 has only a few characters of context, which sends Kneser–Ney to its lower
 orders, and those hold continuation counts meant for backing off. No
-trie-trained run on record reaches 4.37 under this protocol; the lowest is
-4.50, a d128/L6 model. Deeper models trained by ordinary minibatches do:
-with 16 layers at d64 the scores are 4.23 and 4.30 (two seeds), and with 4
-layers at d128 4.36 and 4.34 (`rnd/layers-per-depth`), so the gap to
-Kneser–Ney belongs to the small model, not to the architecture.
+two-layer model on record reaches 4.37 under this protocol, and no
+trie-trained one (the lowest is 4.50, a d128/L6 model). Deeper models
+trained by minibatches, as this one was, do: with 16 layers at d64 the
+scores are 4.23 and 4.30 (two seeds), and with 4 layers at d128 4.36 and
+4.34 (`rnd/layers-per-depth`). So the gap to Kneser–Ney belongs to the
+small model, not to the architecture.
 
 
 
