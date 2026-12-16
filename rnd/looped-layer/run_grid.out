@@ -1,0 +1,110 @@
+2026-12-16T15:16:15Z start d64l1-s42
+agpt_experiment: trainer cmd: src/tools/agpt_minibatch_train.py --config rnd/looped-layer/20261216T151615-d64l1-e16-s42/resolved_config.yml
+agpt_experiment: done.
+  run dir : rnd/looped-layer/20261216T151615-d64l1-e16-s42
+  lm_eval_rolling_word_perplexity = 5717.2204
+  lm_eval_rolling_byte_perplexity = 4.8673
+  lm_eval_rolling_bits_per_byte = 2.2831
+  agpt_fixed_token_perplexity = 4.3528
+  train   : 261.6s
+  wall    : 284.0s
+2026-12-16T15:20:59Z end d64l1-s42 exit 0
+2026-12-16T15:20:59Z start d64t2-s42
+agpt_experiment: trainer cmd: src/tools/agpt_minibatch_train.py --config rnd/looped-layer/20261216T152059-d64t2-e16-s42/resolved_config.yml
+agpt_experiment: done.
+  run dir : rnd/looped-layer/20261216T152059-d64t2-e16-s42
+  lm_eval_rolling_word_perplexity = 4548.1216
+  lm_eval_rolling_byte_perplexity = 4.6678
+  lm_eval_rolling_bits_per_byte = 2.2228
+  agpt_fixed_token_perplexity = 4.1107
+  train   : 432.1s
+  wall    : 453.6s
+2026-12-16T15:28:33Z end d64t2-s42 exit 0
+2026-12-16T15:28:33Z start d64t4-s42
+agpt_experiment: trainer cmd: src/tools/agpt_minibatch_train.py --config rnd/looped-layer/20261216T152833-d64t4-e16-s42/resolved_config.yml
+agpt_experiment: done.
+  run dir : rnd/looped-layer/20261216T152833-d64t4-e16-s42
+  lm_eval_rolling_word_perplexity = 4033.5611
+  lm_eval_rolling_byte_perplexity = 4.5664
+  lm_eval_rolling_bits_per_byte = 2.1911
+  agpt_fixed_token_perplexity = 3.9916
+  train   : 752.0s
+  wall    : 780.5s
+2026-12-16T15:41:33Z end d64t4-s42 exit 0
+2026-12-16T15:41:33Z start d64t8-s42
+agpt_experiment: trainer cmd: src/tools/agpt_minibatch_train.py --config rnd/looped-layer/20261216T154133-d64t8-e16-s42/resolved_config.yml
+agpt_experiment: done.
+  run dir : rnd/looped-layer/20261216T154133-d64t8-e16-s42
+  lm_eval_rolling_word_perplexity = 3919.5314
+  lm_eval_rolling_byte_perplexity = 4.5425
+  lm_eval_rolling_bits_per_byte = 2.1835
+  agpt_fixed_token_perplexity = 3.9689
+  train   : 1380.8s
+  wall    : 1416.3s
+2026-12-16T16:05:10Z end d64t8-s42 exit 0
+2026-12-16T16:05:10Z start d64t16-s42
+agpt_experiment: trainer cmd: src/tools/agpt_minibatch_train.py --config rnd/looped-layer/20261216T160510-d64t16-e16-s42/resolved_config.yml
+agpt_experiment: done.
+  run dir : rnd/looped-layer/20261216T160510-d64t16-e16-s42
+  lm_eval_rolling_word_perplexity = 3901.4329
+  lm_eval_rolling_byte_perplexity = 4.5387
+  lm_eval_rolling_bits_per_byte = 2.1823
+  agpt_fixed_token_perplexity = 3.9611
+  train   : 2662.1s
+  wall    : 2716.6s
+2026-12-16T16:50:26Z end d64t16-s42 exit 0
+2026-12-16T16:50:26Z start d64l1-s43
+agpt_experiment: trainer cmd: src/tools/agpt_minibatch_train.py --config rnd/looped-layer/20261216T165026-d64l1-e16-s43/resolved_config.yml
+agpt_experiment: done.
+  run dir : rnd/looped-layer/20261216T165026-d64l1-e16-s43
+  lm_eval_rolling_word_perplexity = 5610.7882
+  lm_eval_rolling_byte_perplexity = 4.8506
+  lm_eval_rolling_bits_per_byte = 2.2782
+  agpt_fixed_token_perplexity = 4.3312
+  train   : 259.9s
+  wall    : 279.8s
+2026-12-16T16:55:06Z end d64l1-s43 exit 0
+2026-12-16T16:55:06Z start d64t2-s43
+agpt_experiment: trainer cmd: src/tools/agpt_minibatch_train.py --config rnd/looped-layer/20261216T165506-d64t2-e16-s43/resolved_config.yml
+agpt_experiment: done.
+  run dir : rnd/looped-layer/20261216T165506-d64t2-e16-s43
+  lm_eval_rolling_word_perplexity = 4402.8621
+  lm_eval_rolling_byte_perplexity = 4.6402
+  lm_eval_rolling_bits_per_byte = 2.2142
+  agpt_fixed_token_perplexity = 4.0931
+  train   : 426.9s
+  wall    : 448.2s
+2026-12-16T17:02:34Z end d64t2-s43 exit 0
+2026-12-16T17:02:34Z start d64t4-s43
+agpt_experiment: trainer cmd: src/tools/agpt_minibatch_train.py --config rnd/looped-layer/20261216T170234-d64t4-e16-s43/resolved_config.yml
+agpt_experiment: done.
+  run dir : rnd/looped-layer/20261216T170234-d64t4-e16-s43
+  lm_eval_rolling_word_perplexity = 4025.1875
+  lm_eval_rolling_byte_perplexity = 4.5647
+  lm_eval_rolling_bits_per_byte = 2.1905
+  agpt_fixed_token_perplexity = 3.9956
+  train   : 750.8s
+  wall    : 776.1s
+2026-12-16T17:15:30Z end d64t4-s43 exit 0
+2026-12-16T17:15:30Z start d64t8-s43
+agpt_experiment: trainer cmd: src/tools/agpt_minibatch_train.py --config rnd/looped-layer/20261216T171530-d64t8-e16-s43/resolved_config.yml
+agpt_experiment: done.
+  run dir : rnd/looped-layer/20261216T171530-d64t8-e16-s43
+  lm_eval_rolling_word_perplexity = 3875.2257
+  lm_eval_rolling_byte_perplexity = 4.5331
+  lm_eval_rolling_bits_per_byte = 2.1805
+  agpt_fixed_token_perplexity = 3.9589
+  train   : 1371.4s
+  wall    : 1405.6s
+2026-12-16T17:38:56Z end d64t8-s43 exit 0
+2026-12-16T17:38:56Z start d64t16-s43
+agpt_experiment: trainer cmd: src/tools/agpt_minibatch_train.py --config rnd/looped-layer/20261216T173856-d64t16-e16-s43/resolved_config.yml
+agpt_experiment: done.
+  run dir : rnd/looped-layer/20261216T173856-d64t16-e16-s43
+  lm_eval_rolling_word_perplexity = 3910.6017
+  lm_eval_rolling_byte_perplexity = 4.5406
+  lm_eval_rolling_bits_per_byte = 2.1829
+  agpt_fixed_token_perplexity = 3.9635
+  train   : 2690.9s
+  wall    : 2746.9s
+2026-12-16T18:24:43Z end d64t16-s43 exit 0
