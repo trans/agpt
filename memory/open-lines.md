@@ -1,6 +1,6 @@
 # Open lines of research
 
-*Updated 2026-12-15*
+*Updated 2026-12-16*
 
 Each line has a state, where its plan lives, and what it needs next.
 
@@ -301,6 +301,13 @@ mobius refines a small corpus's counts with a larger corpus's. Record:
     0.030/0.008 nats. One recipe on a 1M-char text, so not depth at its best; next (the
     user's call): per-pass held-out per arm, a larger text, more starting weights.
     May's Gutenberg sweep had d128 L=4/8/12: L=8 best, L=12 worse at 100 SE.
+  - **Looped layer** (`rnd/looped-layer`, from the user's "tree looping" question,
+    2026-12-15; reading left to me): **done 2026-12-16 (slot 337), negative.** One d64
+    layer looped 2/4/8/16 times (tied, 58k params): 4.654, 4.566, 4.538, 4.540, about half
+    the untied gain, flat past 8 loops; looped-16 ties untied L=2. L=16's gain is mostly
+    parameters. The loop is an iterated update (step shrinks every loop, prediction
+    improves every loop). The seam reading (softmax state across root-loop's seam) not
+    run: precondition and cap-recurrence passed richer states and were null.
   - The dynamic-evaluation numbers in §15 are differences under one scorer; the
     canonical evaluation can't measure them (frozen model, 5,576-character chunks).
 - **The user's reading for the paper (2026-11-29).** "The network only has the corpus
