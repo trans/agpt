@@ -279,7 +279,12 @@ mobius refines a small corpus's counts with a larger corpus's. Record:
   closest older work is Wu & Khudanpur 2000 (max-ent cost per distinct
   history). After the user asked (2026-12-16) whether tree training was just
   text in tree order, §5.2 now says the replay trains on plain windows, and a
-  §3.1 footnote covers the pre-`0252072` unweighted loss. Working draft in agpt
+  §3.1 footnote covers the pre-`0252072` unweighted loss. The user
+  (2026-12-16): the final form will be LaTeX, with figures where they help; they
+  will choose the title at the very end. Figures 2–7 are in (`fd72f98`,
+  `docs/figures/make_figures.py`, all from the record; PDF for LaTeX, PNG for the
+  draft); Figure 1, the diagram, waits for TikZ. LaTeX conversion waits for the
+  user's read-through. Working draft in agpt
   `ce4139d`:
   - a new §11 Empirical Findings drawn from the record;
   - revised abstract, limitations and contributions;
