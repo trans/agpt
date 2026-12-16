@@ -32,6 +32,10 @@ Config keys read:
                                   smaller values accumulate the same mean gradient)
     experimental.device          (default: cuda if available)
     experimental.max_corpus_chars (smoke tests only: train on a prefix)
+    experimental.tie_layers      (true: every layer is layer 0, so the model is one layer
+                                  applied n_layers times. Adam sees each shared weight once,
+                                  its gradient summed over the loops. The checkpoint stores
+                                  n_layers identical copies, so evaluation is unchanged.)
     experimental.step_events_file (one integer per line, the target events of one
                                   step; each step takes max(1, round(events / seq_len))
                                   random windows, and the steps run in a new random
@@ -181,7 +185,7 @@ KNOWN_EXPERIMENTAL = {"minibatch_size", "micro_batch", "device", "max_corpus_cha
                       "trie_plan_group", "trie_targets_corpus", "trie_targets_corpus_sha256",
                       "trie_weights_corpus", "teacher_targets_file", "teacher_targets_sha256",
                       "teacher_beta", "trie_targets_table", "trie_targets_table_sha256", "noise_theta", "noise_budget_positions", "noise_start",
-                      "noise_max_ratio"}
+                      "noise_max_ratio", "tie_layers"}
 TOKEN_CAP = 131072  # tokens per forward/backward in trie-plan steps (memory bound only)
 
 
@@ -740,6 +744,12 @@ def main():
 
     torch.manual_seed(seed)
     model = AGPTModel(mc, sd, device="cpu").to(device)
+    if exp.get("tie_layers"):
+        # Every slot holds layer 0's module: parameters() yields its weights once, and
+        # autograd sums their gradient over the n_layers loops.
+        for l in range(1, len(model.layers)):
+            model.layers[l] = model.layers[0]
+        init_desc += f"; layers tied to layer 0 ({len(model.layers)} loops)"
     opt = torch.optim.Adam(model.parameters(), lr=lr, betas=(beta1, beta2), eps=eps)
     planner = TriePlanner(exp, tokens, n_starts, T) if exp.get("trie_plan") else None
     ref = None
