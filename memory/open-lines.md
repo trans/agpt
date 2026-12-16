@@ -264,7 +264,23 @@ mobius refines a small corpus's counts with a larger corpus's. Record:
       each run's JSON.
 - **The paper (the user, 2026-11-30).** `docs/paper.md` is the rough drafting
   document; the final, academic-quality draft will be a separate document, written
-  next. Working draft in agpt `ce4139d`:
+  next. **Final draft started 2026-12-16** (`docs/paper-final.md`). After
+  looped-layer I suggested that the small-model architecture tests had drifted
+  from AGPT's question and that the paper should come first. The user agreed
+  ("ok, I agree"). Its structure: method (§3), sharing theory (§4),
+  experiments (§5), trie as data (§6), and appendices for memory engineering
+  and the record. It drops the rough draft's untested §7.3 and §9 and the
+  legacy auto-LR numbers. References were checked against the web on
+  2026-12-16. Rae et al. 2020 was missing Hillier, and lm-eval is now cited as
+  its README asks, noting version 0.4.12 (the version in the runs' meta.json).
+  Prior work on prefix sharing during training all shares within one step
+  (DPO and GRPO prompts, agentic rollout trees; Tree Training 2511.00413 states
+  the same identity). No training over a whole-corpus trie was found. The
+  closest older work is Wu & Khudanpur 2000 (max-ent cost per distinct
+  history). After the user asked (2026-12-16) whether tree training was just
+  text in tree order, §5.2 now says the replay trains on plain windows, and a
+  §3.1 footnote covers the pre-`0252072` unweighted loss. Working draft in agpt
+  `ce4139d`:
   - a new §11 Empirical Findings drawn from the record;
   - revised abstract, limitations and contributions;
   - §14 Conclusion on the opposition between sharing and update count;
