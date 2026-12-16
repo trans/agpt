@@ -295,7 +295,7 @@ measures deff directly and asks whether it alone explains the packed-plan curve.
 | Weights (rolling PPL) | Training loss | `tq84` (65% kept) | `tq335` (88%) | `tq1338` (97%) | tr(Sigma)/\|G\|^2, windows |
 |---|---:|---:|---:|---:|---:|
 | seed | 4.684 | 7.50 | 17.4 | 36.9 | 13 |
-| 1 epoch (6.94) | 1.927 | 5.28 | 9.50 | 15.2 | 5,633 |
+| 1 epoch (6.94) | 1.927 | 5.27 | 9.50 | 15.2 | 5,633 |
 | 4 epochs (5.48) | 1.685 | 3.31 | 5.30 | 8.06 | 29,834 |
 | 16 epochs (4.85) | 1.557 | 2.36 | 3.51 | 5.02 | 123,813 |
 

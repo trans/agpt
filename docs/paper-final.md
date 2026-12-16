@@ -264,6 +264,8 @@ training faster.
 
 ### 3.4 Schedules
 
+<!-- Figure 1: windows, the prefix trie with counts, and a partitioned pass against random batches. Drawn in TikZ for the LaTeX version. -->
+
 Let $S$ be the number of optimizer steps a pass takes.
 
 - **The full trie** ($S = 1$) takes one step on the full gradient. It is
@@ -475,14 +477,9 @@ below are therefore between schedules, not implementations.
 
 ### 5.3 Trie training against minibatch training
 
-**Table 1.** Byte perplexity after one pass over the training text.
+![Figure 2](figures/one_pass_vs_steps.png)
 
-| Steps a pass | Trie units | Trie units, one pass | Random batches, same steps |
-|---:|---|---:|---:|
-| 65 | pd = 1 | 15.73 | 12.56 |
-| 1,463 | pd = 2 | 9.65 | 5.18 |
-| 12,675 | pd = 3 | 7.81 | 4.83 |
-| 58,721 | pd = 4 | 6.74 | — |
+*Figure 2. Byte perplexity after one pass against optimizer steps per pass, for trie units (pd = 1–4) and for random batches with the same number of steps. Random batches improve up to the knee, between 1,463 and 8,279 steps a pass (shaded, §5.7). Numbers in Table C1.*
 
 - **More updates help trie training,** and random batches with the same
   number of updates do much better still.
@@ -513,19 +510,12 @@ context says the least about its target.
 
 **A control without the tree** trains the same model on the same contexts
 and changes only how they are grouped into steps: 65 groups a pass, in a
-new order each pass. Table 2 gives canonical differences in nats, each arm
+new order each pass. Figure 3 gives canonical differences in nats, each arm
 at its best learning rate.
 
-**Table 2.** The cost of grouping, d64/L2 attention model, $T = 16$.
+![Figure 3](figures/grouping_cost.png)
 
-| Passes | Suffix-tree groups − prefix-trie groups | Prefix-trie groups − random windows |
-|---:|---:|---:|
-| 1 | +0.91 | +0.09 |
-| 2 | +0.79 | +0.28 |
-| 4 | +0.67 | +0.19 |
-| 8 | +0.60 | +0.06 |
-| 16 | +0.59 | −0.02 |
-| 32 | — | −0.06 |
+*Figure 3. The cost of grouping, in nats, for the d64/L2 attention model at T = 16, each arm at its best learning rate. Suffix-tree groups trail prefix-trie groups by 0.6–0.9 nats. Prefix-trie groups trail random windows in batches of the same sizes early in training, and are level from pass 16. Numbers in Table C2.*
 
 The random windows come in batches of the prefix-trie units' sizes. A
 second order seed moves each arm by up to 0.09 nats (prefix-trie groups),
@@ -559,42 +549,21 @@ computed by schedules built and counted directly: 12.721M against 12.72M at
 65 steps a pass, 14.886M against 14.89M at 1,463, and 15.974M against
 15.98M at 12,675.
 
-**Table 3.** Sharing kept, as a share of the full trie's saving.
+![Figure 4](figures/sharing_vs_steps.png)
 
-| Steps a pass | Floor | Random batches | Positions saved by random batches | Contexts seen more than $S$ times |
-|---:|---:|---:|---:|---:|
-| 65 | 46.1% | 52.6% | 25.0% | 13,040 |
-| 518 | 28.2% | 33.5% | 15.9% | 1,067 |
-| 1,463 | 21.2% | 25.7% | 12.2% | 371 |
-| 8,279 | 10.7% | 14.5% | 6.9% | 51 |
-| 12,675 | 8.5% | 12.2% | 5.8% | 31 |
-| 65,000 | 1.5% | 4.8% | 2.3% | 2 |
+*Figure 4. Sharing kept, as a share of the full trie's saving, against optimizer steps per pass (Tiny Shakespeare, T = 16). Every schedule keeps at least the floor (§4.2). Random batches sit 4–7 points above it (§4.3), and the cost counted on built schedules (circles) matches the formula to 0.1%. Grouped schedules at 12,675 steps a pass keep far more (squares) and pay for it in step noise (§5.6). Shaded: the knee of Figure 2. Numbers in Table C3.*
 
 Random batches sit 4–7 points above the floor, from chance clumps of rarer
 contexts. Most of what they keep comes from the few contexts seen more than
 $S$ times: 91% of it at 65 steps and 77% at 12,675.
 
-**Table 4.** Positions saved by window length, Tiny Shakespeare.
-
-| Window $T$ | 16 | 32 | 64 | 128 |
-|---|---:|---:|---:|---:|
-| Full trie | 47.5% | 24.1% | 12.0% | 6.0% |
-| Random batches of 84 windows | 5.8% | 2.9% | 1.4% | 0.7% |
-| Random batches of 4,096 windows | 18.6% | 9.3% | 4.7% | 2.3% |
-
 The saving lies at shallow depths. Depths 1–4 hold 13% of it each, depth 8
 holds 6%, depth 12 1.4% and depth 16 0.4%. The number of positions saved
 stops growing past about 16 characters, so its share falls as $1/T$.
 
-**Table 5.** Positions saved by corpus size, first 1M–30M characters of a
-PG-19 split.
+![Figure 5](figures/sharing_by_T_corpus.png)
 
-| Characters | 1M | 3M | 10M | 30M |
-|---|---:|---:|---:|---:|
-| Full trie, $T = 16$ | 46.3% | 51.8% | 57.8% | 63.3% |
-| Full trie, $T = 32$ | 23.5% | 26.6% | 29.6% | 32.8% |
-| Random batches of 84 windows, $T = 16$ | 6.3% | 6.3% | 6.4% | 6.3% |
-| Windows whose first 24 characters occur elsewhere | 1% | 2% | 1% | 2% |
+*Figure 5. Positions saved (a) by window length on Tiny Shakespeare, where both the full trie's saving and random batches' fall as 1/T, and (b) by corpus size on the first 1M–30M characters of a PG-19 split, where the full trie's saving grows with the logarithm of the corpus but a batch of fixed size saves the same share at every size. Numbers in Tables C4 and C5.*
 
 The full trie's saving grows with the logarithm of the corpus, by about 5.5
 points at $T = 16$ for each tripling. Deep contexts rarely recur at any of
@@ -610,12 +579,12 @@ pass, by packing each context's occurrences into fewer steps: they keep
 For each we measured $d_\text{eff}$ at fixed weights: the initial weights,
 and the final weights of minibatch runs of 1, 4 and 16 epochs.
 
-**Table 6.** Noise multiplier $d_\text{eff}$ of the packed schedules.
+**Table 1.** Noise multiplier $d_\text{eff}$ of the packed schedules.
 
 | Weights (held-out PPL) | 65% kept | 88% kept | 97% kept |
 |---|---:|---:|---:|
 | initial | 7.50 | 17.4 | 36.9 |
-| after 1 epoch (6.94) | 5.28 | 9.50 | 15.2 |
+| after 1 epoch (6.94) | 5.27 | 9.50 | 15.2 |
 | after 4 epochs (5.48) | 3.31 | 5.30 | 8.06 |
 | after 16 epochs (4.85) | 2.36 | 3.51 | 5.02 |
 
@@ -623,15 +592,13 @@ By §4.4, a schedule should then train like random batches of
 $84 / d_\text{eff}$ windows with the same number of steps. Random windows
 at 12,675 steps a pass, best of three learning rates, score 4.827 with 84
 windows a step, 4.997 with 42, 5.253 with 21, 5.534 with 10 and 6.107 with
-5. Reading each packed schedule's one-pass score off this curve:
+5. Read off this curve, the packed schedules' one-pass scores (5.387, 5.864
+and 6.341) are those of random batches of 14.8, 6.7 and 3.8 windows a step:
+implied multipliers of 5.7, 12.5 and 22 (Figure 6).
 
-**Table 7.** Packed schedules as equivalent random batches.
+![Figure 6](figures/equivalent_batch.png)
 
-| Schedule | One-pass score | Equivalent windows a step | Implied $d_\text{eff}$ |
-|---|---:|---:|---:|
-| 65% kept | 5.387 | 14.8 | 5.7 |
-| 88% kept | 5.864 | 6.7 | 12.5 |
-| 97% kept | 6.341 | 3.8 | 22 |
+*Figure 6. Packed schedules as random batches. The curve is one pass of random windows at 12,675 steps a pass, against windows per step. Each packed schedule's square sits where its one-pass score falls on the curve, at an equivalent batch of 84 / d_eff windows; its bar spans 84 / d_eff over the multipliers measured at the weights its pass goes through (Table 1). Each square lies inside its bar. Numbers in Table C6.*
 
 - **Noise accounts for the cost.** Each implied multiplier lies inside the
   range measured over the weights its pass goes through, and the order
@@ -740,6 +707,10 @@ counts are thin, which is an assumption rather than information.
 
 We probed the minibatch-trained d64/L2 model after 16 epochs.
 
+![Figure 7](figures/model_reads_suffix.png)
+
+*Figure 7. What the trained model reads. (a) Mean KL between the model's prediction and its prediction with the character j back replaced by a unigram draw (4,000 windows), at the initial weights and after 1, 4 and 16 epochs. (b) Cosine distance between the final states of windows that share their last k characters, or their first k, after 16 epochs, with random pairs for reference.*
+
 - **Reach.** Replacing the character 4 back changes the prediction by 0.083
   nats (mean KL), 5 back by 0.017, and 6 or more back by at most 0.004.
 - **Suffix, not prefix.** Windows that share their last 5 characters have
@@ -838,6 +809,19 @@ statistic, and its counts can be refined from a larger text, a gain that
 carries over to minibatch training. The trie holds all the information that
 training on windows can use; the open question is how well a model uses
 it.
+
+**Prefix sharing within a step.** The systems that share prefixes in
+training today (§2) share within one optimizer step by construction: a
+preference pair, a rollout group, or one task's tree of rollouts. Their
+saving costs no updates, which is §4's result seen from the other side.
+Where the method itself needs the group in one step, as a DPO pair or a
+GRPO group does, the sharing is free. Where putting a whole tree into one
+step is a choice, as in tree-structured fine-tuning or in packing rollouts,
+it is grouping in our sense, and by §4.4 it makes each step noisier than a
+random batch of the same size when the branches' gradients are correlated.
+Those papers report unchanged convergence, which fits a small cost at their
+scale. Our measurements come from a far smaller model and do not say how
+large the cost is there.
 
 **Beyond this line.** This paper closes one line of research, the prefix
 trie as a schedule for training. Several directions keep the trie at their
@@ -1055,3 +1039,63 @@ configurations, per-run provenance and results.
 | §6.3 | `tree-in-weights` |
 | §6.4 | `kn-canonical`, `layers-per-depth`, `sampled-node-phase-rope` |
 | §8 | `dynamic-eval` |
+
+
+## Appendix C: Numbers behind the figures
+
+**Table C1.** Byte perplexity after one pass over the training text.
+
+| Steps a pass | Trie units | Trie units, one pass | Random batches, same steps |
+|---:|---|---:|---:|
+| 65 | pd = 1 | 15.73 | 12.56 |
+| 1,463 | pd = 2 | 9.65 | 5.18 |
+| 12,675 | pd = 3 | 7.81 | 4.83 |
+| 58,721 | pd = 4 | 6.74 | — |
+
+**Table C2.** The cost of grouping, d64/L2 attention model, $T = 16$.
+
+| Passes | Suffix-tree groups − prefix-trie groups | Prefix-trie groups − random windows |
+|---:|---:|---:|
+| 1 | +0.91 | +0.09 |
+| 2 | +0.79 | +0.28 |
+| 4 | +0.67 | +0.19 |
+| 8 | +0.60 | +0.06 |
+| 16 | +0.59 | −0.02 |
+| 32 | — | −0.06 |
+
+**Table C3.** Sharing kept, as a share of the full trie's saving.
+
+| Steps a pass | Floor | Random batches | Positions saved by random batches | Contexts seen more than $S$ times |
+|---:|---:|---:|---:|---:|
+| 65 | 46.1% | 52.6% | 25.0% | 13,040 |
+| 518 | 28.2% | 33.5% | 15.9% | 1,067 |
+| 1,463 | 21.2% | 25.7% | 12.2% | 371 |
+| 8,279 | 10.7% | 14.5% | 6.9% | 51 |
+| 12,675 | 8.5% | 12.2% | 5.8% | 31 |
+| 65,000 | 1.5% | 4.8% | 2.3% | 2 |
+
+**Table C4.** Positions saved by window length, Tiny Shakespeare.
+
+| Window $T$ | 16 | 32 | 64 | 128 |
+|---|---:|---:|---:|---:|
+| Full trie | 47.5% | 24.1% | 12.0% | 6.0% |
+| Random batches of 84 windows | 5.8% | 2.9% | 1.4% | 0.7% |
+| Random batches of 4,096 windows | 18.6% | 9.3% | 4.7% | 2.3% |
+
+**Table C5.** Positions saved by corpus size, first 1M–30M characters of a
+PG-19 split.
+
+| Characters | 1M | 3M | 10M | 30M |
+|---|---:|---:|---:|---:|
+| Full trie, $T = 16$ | 46.3% | 51.8% | 57.8% | 63.3% |
+| Full trie, $T = 32$ | 23.5% | 26.6% | 29.6% | 32.8% |
+| Random batches of 84 windows, $T = 16$ | 6.3% | 6.3% | 6.4% | 6.3% |
+| Windows whose first 24 characters occur elsewhere | 1% | 2% | 1% | 2% |
+
+**Table C6.** Packed schedules as equivalent random batches.
+
+| Schedule | One-pass score | Equivalent windows a step | Implied $d_\text{eff}$ |
+|---|---:|---:|---:|
+| 65% kept | 5.387 | 14.8 | 5.7 |
+| 88% kept | 5.864 | 6.7 | 12.5 |
+| 97% kept | 6.341 | 3.8 | 22 |
