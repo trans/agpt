@@ -30,12 +30,12 @@ headline:
   metric: rolling byte PPL (canonical)
   value: 4.652
 opened: 2026-12-12
-updated: 2026-12-15
+updated: 2026-12-16
 code: main
 eval: canonical
 family: attention
 tags: [architecture, depth, layers, minibatch, overfitting]
-related: [noise-cadence, tree-in-weights, scale-vs-kn, dmodel-scaling-100se, kn-canonical]
+related: [noise-cadence, tree-in-weights, scale-vs-kn, dmodel-scaling-100se, kn-canonical, looped-layer]
 ---
 
 # Layers per depth
@@ -124,6 +124,11 @@ nats, L=8 +0.031 / +0.056, L=16 −0.058 / −0.077, d128/L4 −0.039 / −0.050
 - **Seeds.** Each arm's two runs start from the same weights (`bin/agpt-seed` seed 42; L=2
   from `rnd/cudax-d16-linear-mass-rerun/seeds/`), and the train seed changes only the order
   of the windows, so the spread is order spread.
+
+**Follow-up (2026-12-16, `rnd/looped-layer`).** One d64 layer looped 16 times with tied
+weights (58,497 parameters) scores 4.539 and 4.541, level with L=2 and 0.062 nats behind
+L=16; loops stop paying after 8. So L=16's gain is mostly its parameters, not applying a
+layer once per character.
 
 **Not tested.** Each arm at its best: one learning rate for all, no regularization, no
 held-out score per pass or early stopping. A 1.06M-character text lets a model of
