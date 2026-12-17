@@ -284,7 +284,11 @@ mobius refines a small corpus's counts with a larger corpus's. Record:
   will choose the title at the very end. Figures 2–7 are in (`fd72f98`,
   `docs/figures/make_figures.py`, all from the record; PDF for LaTeX, PNG for the
   draft); Figure 1, the diagram, waits for TikZ. LaTeX conversion waits for the
-  user's read-through. Working draft in agpt
+  user's read-through. **Revised 2026-12-17** (`d7a7610`) from a review the user put
+  in Intake. Partitions keep nearly all of the sharing (pd=1 100%, pd=3 99.7%, from v2's unit
+  logs), so the thesis is now a trade-off between sharing and step quality, not "only the
+  full trie keeps all the sharing". Speed, noise and suffix-tree claims are narrowed.
+  Print builds go to Outtake/paper-final-<hash>.pdf. Working draft in agpt
   `ce4139d`:
   - a new §11 Empirical Findings drawn from the record;
   - revised abstract, limitations and contributions;
