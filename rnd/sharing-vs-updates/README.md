@@ -46,7 +46,7 @@ headline:
   metric: fraction of the full trie's saving
   value: 0.0851
 opened: 2026-11-29
-updated: 2026-11-29
+updated: 2026-12-17
 code: main
 eval: canonical
 family: attention
@@ -96,6 +96,19 @@ This is @air's formula. One-pass-gap measured C by building the plans and counti
 | 12,675 | 84 | 15.974M | 15.98M | 12.2% |
 
 ## 2. The floor, and the exact sense of "opposed"
+
+**Correction (2026-12-17).** The floor is the least any plan keeps, not what plans can keep,
+so it does not make sharing and update count opposed for every plan. Partitions keep nearly
+all of the sharing at many steps: v2's own unit logs (`rnd/one-pass-gap/v2_units/`, epoch 1)
+give 8,902,887 positions at pd=1 (every distinct context once, all of the sharing, 65
+steps) and 8,926,709 at pd=3 (99.7%, 12,675 steps; the 23,822 extra positions are the
+ancestors each unit carries). The opposition holds for random batches (section 1) and,
+more generally, at a fixed step quality. Keeping sharing as steps are added costs step
+noise (section 3), not computation. The paper (`docs/paper-final.md` §4.2) now says so.
+The random-batch formula treats placement as independent. For equal batches drawn without
+replacement the exact form is E D(v) = S [1 - C(W - N, B) / C(W, B)]. On this corpus it
+differs by at most 2,983 positions (0.02%) up to 12,675 steps a pass, and by 0.07% at
+65,000.
 
 A context can be computed in at most min(N(v), S) steps: it has no more than N(v)
 occurrences to spread, and there are only S steps. So **every** plan with S steps keeps

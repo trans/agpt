@@ -11,7 +11,8 @@ Sources, by figure:
   2 one_pass_vs_steps   rnd/one-pass-gap (the paper's Table 1) and rnd/sharing-vs-updates §4
   3 grouping_cost       rnd/context-tree-orientation, attention control (the paper's Table 2)
   4 sharing_vs_steps    the corpus's counts (as rnd/sharing-vs-updates/sharing.py, checked
-                        against its sharing.json); plan costs from rnd/one-pass-gap
+                        against its sharing.json); plan costs from rnd/one-pass-gap, and the
+                        partitions' positions from its v2_units logs
   5 sharing_by_T_corpus rnd/sharing-vs-updates/depth_t128.json and corpus_size.json
   6 equivalent_batch    rnd/sharing-vs-updates README (random windows' scores) and
                         step_noise.json (d_eff); packed plans' scores from rnd/one-pass-gap
@@ -160,25 +161,33 @@ def fig_sharing_vs_steps():
     S = [r["steps"] for r in c["rows"]]
     P, sv = c["events"], c["trie_saving"]
     kept = lambda pos: 100 * (P - pos) / sv  # noqa: E731
-    fig, ax = plt.subplots(figsize=ONE)
+    fig, ax = plt.subplots(figsize=(ONE[0], ONE[1] + 0.75))
     knee(ax, text=False)
     ax.plot(S, [100 * r["random_kept"] for r in c["rows"]], color=RANDOM, label="random batches (formula)")
     ax.plot(S, [100 * r["floor_kept"] for r in c["rows"]], color=INK2, ls="--", lw=1.2, label="floor, any schedule")
     meas = [(65, 12.72e6), (1463, 14.89e6), (12675, 15.98e6)]
     ax.plot([m[0] for m in meas], [kept(m[1]) for m in meas], ls="none", marker="o", mfc="white",
             mec=RANDOM, mew=1.2, ms=6, label="random batches (counted)")
-    grouped = [(8.93e6, "pd = 3 units"), (9.18e6, "packed, 97%"), (9.90e6, "packed, 88%"), (11.71e6, "packed, 65%")]
-    ax.plot([12675] * 4, [kept(g[0]) for g in grouped], ls="none", marker="s", ms=4.5, color=TRIE,
-            label="grouped schedules")
-    for (pos, name), dy in zip(grouped, (3, -8, -3, -3)):
+    # Partitions, counted from the trainer's own unit logs (rnd/one-pass-gap/v2_units, epoch 1): pd=1 computes
+    # every distinct context once (all of the sharing); pd=3 computes 23,822 positions more than the full trie.
+    parts = [(65, 100.0, "pd = 1"), (12675, kept(P - sv + 23822), "pd = 3")]
+    ax.plot([q[0] for q in parts], [q[1] for q in parts], ls="none", marker="D", ms=4.5, color=TRIE,
+            label="partitions (counted)")
+    label(ax, 65, 100.0, "pd = 1", xytext=(-6, -12), textcoords="offset points")
+    label(ax, 12675, parts[1][1], "pd = 3", xytext=(6, 2), textcoords="offset points")
+    packed = [(9.18e6, "packed, 97%"), (9.90e6, "packed, 88%"), (11.71e6, "packed, 65%")]
+    ax.plot([12675] * 3, [kept(g[0]) for g in packed], ls="none", marker="s", ms=4.5, color=TRIE, mfc="white",
+            mew=1.2, label="packed schedules")
+    for (pos, name), dy in zip(packed, (-8, -3, -3)):
         label(ax, 12675, kept(pos), name, xytext=(6, dy), textcoords="offset points")
     ax.plot([1], [100], ls="none", marker="o", color=INK2, ms=4)
-    label(ax, 1, 100, "full trie (one step a pass)", xytext=(7, 1), textcoords="offset points")
+    label(ax, 1, 100, "full trie", xytext=(7, 1), textcoords="offset points")
     ax.set_xscale("log")
     plain_log_axis(ax, "x", [1, 10, 100, 1000, 10000, 100000, 1000000], "{:,.0f}")
     ax.set_xlim(0.8, 1.6e6), ax.set_ylim(0, 108)
     ax.set_xlabel("optimizer steps per pass"), ax.set_ylabel("sharing kept, % of the full trie's")
-    ax.legend(loc="center right", bbox_to_anchor=(1.0, 0.38))
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2, columnspacing=1.2)
+    fig.tight_layout()
     save(fig, "sharing_vs_steps")
 
 
@@ -216,7 +225,7 @@ def fig_sharing_by_T_corpus():
           textcoords="offset points")
     b.set_xscale("log")
     plain_log_axis(b, "x", [1, 3, 10, 30], "{:g}M")
-    b.set_ylim(0, 82)
+    b.set_ylim(0, 100)
     b.set_xlabel("corpus size (characters)"), b.set_ylabel("positions saved, %")
     b.set_title("(b) by corpus size, PG-19", fontsize=8.5, loc="left")
     b.legend(loc="upper left")

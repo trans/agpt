@@ -2,7 +2,7 @@
 
 **Thomas Sawyer** &nbsp; `transfire@gmail.com`
 
-*Draft of the final version, 2026-12-16. It supersedes the preprint v1.0
+*Draft of the final version, 2026-12-16, revised 2026-12-17. It supersedes the preprint v1.0
 (2026-04-19), whose empirical section was withdrawn. The rough drafting
 document is `docs/paper.md`.*
 *Code and experiment record: https://github.com/trans/agpt*
@@ -21,20 +21,23 @@ equals the sum of the window gradients. We implement the reformulation for a
 character-level transformer, verify it to finite-difference precision, and
 measure what it buys.
 
-It does not buy faster training. A context's computation can be shared only
-among its occurrences that fall in the same optimizer step, so sharing is
-opposed to the number of updates. We give the sharing that every schedule
-of $S$ steps must keep, and the sharing that random batches keep, in closed
-form from the corpus's count spectrum; they predict measured costs to
-0.1%. Only the full trie keeps all of the sharing, and it does so as
-full-batch gradient descent. Keeping more than random batches do costs step
-noise. Schedules that group a context's occurrences carry 2.4 to 37 times
-the gradient noise of random batches of the same size, and they score like
-random batches that many times smaller. Where training works well, the trie
-saves 7–12% of the positions. What remains is the trie as data. It is a
-sufficient statistic of the window objective, counts taken from a larger
-text improve it by about 0.05 nats, and a trained model comes to represent
-its suffix-tree form.
+In our measurements it does not make training more efficient. A context's
+computation can be shared only among its occurrences that fall in the same
+optimizer step. From the corpus's count spectrum we give, in closed form,
+the least sharing any schedule of $S$ steps keeps and the sharing random
+batches keep. The random-batch formula predicts measured costs to 0.1%, and
+the sharing it gives falls as steps are added. Partitions of the trie keep
+nearly all of the sharing (all of it in 65 steps a pass, 99.7% in 12,675),
+but only by grouping a context's occurrences into the same step. Grouped
+schedules carry 2.4 to 37 times the gradient noise of random batches of the
+same size, and their one-pass scores are consistent with random batches
+that many times smaller. The trade-off is between sharing and the quality
+of each step. Where minibatch training works well, random batches keep
+7–12% of the positions. What remains is the trie as data. It is a
+sufficient statistic of the window objective, and counts taken from a
+larger text improve it by about 0.05 nats. A trained model's predictions,
+for their part, depend mainly on the last five or so characters, the shape
+of the same contexts' suffix tree.
 
 
 
@@ -60,20 +63,23 @@ the occurrences they hold.
 
 We built an exact trainer for a small character-level transformer and
 compared trie schedules with ordinary minibatch training of the same model
-under a fixed evaluation protocol. The three promises hold, and they do not
-add up to faster training. A context's occurrences can share computation
-only when they fall in the same optimizer step. The full trie keeps all of
-the sharing by taking one step a pass, which makes it full-batch gradient
-descent. Any schedule that takes more steps loses sharing, by an amount
-fixed by the corpus's count spectrum. Keeping more of it than random
-batches do requires grouping a context's occurrences into fewer steps, and
-that makes each step a noisier estimate of the gradient. Where minibatch
-training works well, the sharing it can keep is 7–12% of the positions.
+under a fixed evaluation protocol. The three promises hold, and in our
+measurements they do not make training more efficient. A context's
+occurrences can share computation only when they fall in the same
+optimizer step. Random batches keep little of the sharing at the step
+counts where minibatch training works well, 7–12% of the positions, and
+less with every step added. Partitions of the trie keep nearly all of it at
+any step count we used: a partition by the first character keeps all of it
+in 65 steps a pass. They do so by grouping a context's occurrences, with
+its extensions, into the same step, and a grouped step is a noisier
+estimate of the gradient than a random batch of the same size. The
+trade-off is between sharing and the quality of each step.
 
 What remains is the trie as data. Within a window the objective depends on
 the corpus only through the trie's counts, and those counts can be improved
-from a larger text. A trained model, for its part, organizes itself along
-the suffix tree of the same contexts.
+from a larger text. A trained model, for its part, predicts mainly from the
+last five or so characters, which is the shape of the suffix tree of the
+same contexts.
 
 **Contributions.**
 
@@ -81,22 +87,26 @@ the suffix tree of the same contexts.
    (§3.2), and an implementation for a transformer that is exact in
    practice, including the gradient through ancestors' keys and values
    (§3.5, §5.2).
-2. Closed forms, in the corpus's count spectrum, for the sharing that every
+2. Closed forms, in the corpus's count spectrum, for the least sharing a
    schedule of $S$ steps keeps and for the sharing that random batches keep
-   (§4). They show that sharing and update count are opposed, and they
-   predict measured costs to 0.1% (§5.5).
+   (§4), the latter predicting measured costs to 0.1% (§5.5). Partitions
+   keep nearly all of the sharing at the step counts we used, so keeping
+   it as steps are added costs step quality, not computation.
 3. Measurements of how much sharing exists. It is concentrated in short
    contexts, its share falls as $1/T$, and it grows only logarithmically
    with the corpus; at a fixed batch size, the share a step keeps does not
    grow with the corpus at all (§5.5).
-4. A bound on the step noise that grouping adds, and its measurement:
-   grouped schedules score like random batches $d_\text{eff}$ times smaller
-   (§4.4, §5.6).
+4. A bound on how unevenly grouping spreads a context's copies over steps,
+   which bounds the added step noise under a stated assumption, and a
+   measurement of that noise: grouped schedules' one-pass scores are
+   consistent with random batches $d_\text{eff}$ times smaller (§4.4,
+   §5.6).
 5. The choice of tree for partitioned training. Units of the prefix trie
    group contexts by their least predictive character, while units of the
    suffix tree are batches sorted by target and cost 0.6–0.9 nats (§5.4).
 6. The trie as data: counts from a larger text improve the objective, and a
-   trained model represents the suffix tree to about five characters (§6).
+   trained model's predictions and final states are set mainly by the last
+   five or so characters (§6).
 
 
 
@@ -259,12 +269,15 @@ $W_k$ and $W_v$ but not back through the ancestor's own computation
    gradient, free of sampling noise, and a step over part of the trie is
    exact over all the occurrences of the contexts it holds.
 
-All three hold. The rest of the paper explains why they do not make
-training faster.
+All three hold. The rest of the paper explains why, in our measurements,
+they did not make training more efficient.
 
 ### 3.4 Schedules
 
 <!-- Figure 1: windows, the prefix trie with counts, and a partitioned pass against random batches. Drawn in TikZ for the LaTeX version. -->
+
+*[Figure 1, a diagram of windows, the prefix trie with its counts, and a
+partitioned pass beside random batches, is drawn for the LaTeX version.]*
 
 Let $S$ be the number of optimizer steps a pass takes.
 
@@ -272,9 +285,14 @@ Let $S$ be the number of optimizer steps a pass takes.
   full-batch gradient descent, and it keeps all of the sharing.
 - **Partitioned training** at depth $k$ ("pd $= k$") takes one step for
   each subtree rooted at a depth-$k$ context, carrying that context's
-  ancestors. At $T = 16$ on Tiny Shakespeare this gives 65 steps a pass at
-  pd $= 1$, 1,463 at pd $= 2$, 12,675 at pd $= 3$ and 58,721 at
-  pd $= 4$. The subtrees vary widely in size.
+  ancestors as context, and one step for each node that ends shallower than
+  depth $k$, so that every context's predictions are trained once a pass. At
+  $T = 16$ on Tiny Shakespeare this gives 65 steps a pass at pd $= 1$,
+  1,463 at pd $= 2$ (1,401 subtrees and 62 shallower nodes), 12,675 at
+  pd $= 3$ (11,481 and 1,194) and 58,721 at pd $= 4$ (49,983 and 8,738).
+  At pd $= 1$ the units are the root children's subtrees, which share no
+  contexts, so a pass computes each distinct context once and keeps all of
+  the sharing. The units vary widely in size.
 - **Random batches** cut the $W$ windows into $S$ steps of $B = W/S$. A
   trie built over each batch shares the computation within it.
 - **Adaptive batches** sample windows through the trie and size each batch
@@ -322,11 +340,11 @@ $$
 \sigma = P - C = \sum_v \big( N(v) - D(v) \big)
 $$
 
-of the sharing. The full trie keeps $\sigma = P - V$, the most possible. Let
-$F(n)$ be the number of contexts with $N(v) \ge n$, the corpus's count
-spectrum.
+of the sharing. The full trie keeps $\sigma = P - V$, the most possible, and
+so does partitioned training at pd $= 1$. Let $F(n)$ be the number of
+contexts with $N(v) \ge n$, the corpus's count spectrum.
 
-### 4.2 The floor
+### 4.2 The floor, and partitions
 
 A context cannot be computed in more steps than it has occurrences, or
 than there are steps: $D(v) \le \min(N(v), S)$. So every schedule with $S$
@@ -338,14 +356,26 @@ $$
 $$
 
 Each added step lowers the floor by $F(S + 1)$, the number of contexts seen
-more than $S$ times. This is the exact sense in which sharing and update
-count are opposed: the floor falls with every step, and the count
-spectrum, not the schedule, sets how fast.
+more than $S$ times.
+
+The floor bounds what a schedule must keep, not what it can keep.
+Partitions sit at the other end. A partition's units carry their ancestors
+as context, so a context shallower than depth $k$ is computed once for
+each unit leafward of it, and every context of depth $k$ or more exactly
+once. At pd $= 1$ nothing is
+repeated. At pd $= 3$ a pass computes 23,822 positions more than the full
+trie, by the trainer's own count, and keeps 99.7% of the sharing in 12,675
+steps. Sharing and update count are therefore not opposed by counting
+alone. Between the floor and the full saving, where a schedule lands
+depends on how it groups contexts into steps. Random batches land just
+above the floor (§4.3, §5.5). What a partition pays for its sharing is in
+what its steps hold (§4.4).
 
 ### 4.3 Random batches
 
 If the windows are cut at random into $S$ equal steps, each of $v$'s
-occurrences lands in a given step with probability $1/S$, so
+occurrences lands in a given step with probability $1/S$. Treating the
+occurrences as placed independently gives
 
 $$
 \mathbb{E}\, D(v) = S \left( 1 - (1 - 1/S)^{N(v)} \right),
@@ -353,9 +383,18 @@ $$
 \sigma_\text{rand}(S) = \sum_v \Big[ N(v) - S \left( 1 - (1 - 1/S)^{N(v)} \right) \Big].
 $$
 
+Equal batches of $B = W/S$ windows draw without replacement, and for them
+the exact expectation is
+$\mathbb{E}\, D(v) = S \big[ 1 - \binom{W - N(v)}{B} \big/ \binom{W}{B} \big]$.
+On Tiny Shakespeare at $T = 16$ the two differ by at most 3,000 positions
+(0.02%) up to 12,675 steps a pass, and by 0.07% at 65,000, so we use the
+simpler form.
+
 Each added step gives up about
 $\sum_v \Pr[\text{Poisson}(N(v)/S) \ge 2]$ positions: the expected number of
-contexts that one step holds twice or more.
+contexts that one step holds twice or more. A random batch is an unbiased
+sample of the windows, and for steps of that kind sharing and update count
+are opposed: $\sigma_\text{rand}$ falls with every added step.
 
 **Corpus size.** Write $N(v) = p_v W$ and fix the batch size, so that
 $S = W/B$. Then the share of positions that random batches save is
@@ -374,8 +413,9 @@ within the corpus.
 ### 4.4 Grouping costs step noise
 
 To keep more than random batches do at the same $S$, a schedule must put a
-context's occurrences into fewer steps: it must group them. Write each
-prediction's gradient at the current weights as
+context's occurrences into fewer steps: it must group them. Partitions are
+the extreme case. Write each prediction's gradient at the current weights
+as
 
 $$
 g_i = G + u_v + e_i ,
@@ -383,18 +423,18 @@ $$
 
 where $G$ is the full gradient, $u_v$ the mean of $g - G$ over the
 occurrences of $i$'s context $v$ (the part they share), and $e_i$ the rest.
-With $k_s(v)$ copies of $v$ in step $s$ of $B$ predictions, the step's
-error from the shared parts is
-$\frac{1}{B} \sum_v \big( k_s(v) - N(v)/S \big) u_v$.
+Let step $s$ hold $E_s$ predictions, $k_s(v)$ of them in context $v$. The
+step's gradient $g_s$ is the mean over its predictions, and since
+$\sum_v N(v) u_v = 0$ its error from the shared parts is
+$\frac{1}{E_s} \sum_v \big( k_s(v) - E_s N(v)/P \big) u_v$. For equal steps
+of $B$ windows, $E_s = BT$ and the coefficient is $k_s(v) - N(v)/S$.
 
-**Assumption A.** The $u_v$ of distinct contexts are uncorrelated.
-
-Under A, the noise energy of a pass from the shared parts is
-$\frac{1}{B^2} \sum_v |u_v|^2 Q(v)$, where
-$Q(v) = \sum_s \big( k_s(v) - N(v)/S \big)^2$ measures how unevenly $v$'s
-copies are spread. Random placement gives
-$\mathbb{E}\, Q(v) = N(v)(1 - 1/S)$. A schedule that holds $v$ in $D(v)$
-steps has, by the Cauchy–Schwarz inequality,
+How unevenly a schedule spreads $v$'s copies is measured by
+$Q(v) = \sum_s \big( k_s(v) - N(v)/S \big)^2$. Two facts about $Q$ need no
+assumption. Random placement, treated as independent, gives
+$\mathbb{E}\, Q(v) = N(v)(1 - 1/S)$; equal batches drawn without
+replacement multiply this by $(W - N(v))/(W - 1)$. And a schedule that holds
+$v$ in $D(v)$ steps has, by the Cauchy–Schwarz inequality,
 
 $$
 Q(v) \ge N(v)^2 \left( \frac{1}{D(v)} - \frac{1}{S} \right).
@@ -403,29 +443,48 @@ $$
 The bound is convex in the sharing kept at $v$: the marginal cost of
 another shared copy is $(N(v)/D(v))^2$, the square of the copies per
 occupied step. Keeping a context that occurs $N(v) \le S$ times in a single
-step costs $N(v)$ times what random placement costs. Spreading a frequent
-context evenly over all $S$ steps costs nothing, so the floor itself adds
-no noise beyond random's. Assumption A favours grouping by prefix: a unit
-holds a context together with its extensions, whose shared parts are
-positively correlated, so the true cost is higher than the bound.
+step gives $N(v)$ times random placement's $Q$. Spreading a frequent context
+evenly over all $S$ steps gives $Q = 0$, so meeting the floor needs no more
+unevenness than random placement has.
+
+$Q$ becomes step noise only under an assumption about the shared parts.
+
+**Assumption A.** The $u_v$ of distinct contexts are uncorrelated.
+
+Under A, and for equal steps, the steps' summed squared error from the
+shared parts is $\frac{1}{(BT)^2} \sum_v |u_v|^2 Q(v)$, and the bound on
+$Q(v)$ becomes a bound on the noise that grouping adds. A favours grouping
+by prefix: a unit holds a context together with its extensions, whose
+shared parts we expect to be positively correlated, and positive
+correlation would make the true cost higher than the bound. We have not
+measured these correlations, so we use the bound as a guide and measure the
+noise directly (§5.6).
 
 We summarize a schedule by its **noise multiplier** $d_\text{eff}$: its
-per-step gradient noise $\frac{1}{S} \sum_s \mathbb{E}\, |g_s - G|^2$,
-divided by that of random batches of the same size. A step with
-$d_\text{eff}$ times the noise of $B$ windows has the second moments of a
-random batch of $B / d_\text{eff}$ windows.
+per-prediction noise energy $\frac{1}{S} \sum_s E_s |g_s - G|^2$, divided by
+that of random batches. For random placement this energy is about
+$\operatorname{tr} \Sigma$, the trace of the per-prediction gradient
+covariance, whatever the step size, so the ratio compares schedules whose
+steps differ in size. A step with $d_\text{eff}$ times random batches'
+noise has the second moments of a random step with $1/d_\text{eff}$ as many
+predictions: for steps of $B$ windows, a random batch of $B/d_\text{eff}$.
 
 ### 4.5 When grouping pays
 
-A grouped schedule that computes $C_\text{plan}$ positions with multiplier
-$d_\text{eff}$ makes steps worth random batches of $B / d_\text{eff}$
-windows. Random batches of that size would compute about
-$C_\text{rand} / d_\text{eff}$ positions. Grouping therefore pays only
-while, approximately,
+A rough criterion follows if two simplifications are granted: that a step's
+value depends on its noise alone, so that a grouped step with multiplier
+$d_\text{eff}$ is worth a random step of $B/d_\text{eff}$ windows, and that
+$d_\text{eff}$ is constant over a pass. A grouped schedule that computes
+$C_\text{plan}$ positions then makes steps worth random batches of
+$B / d_\text{eff}$ windows, which would compute about
+$C_\text{rand} / d_\text{eff}$ positions. Grouping pays only while
 
 $$
 d_\text{eff} < \frac{C_\text{rand}}{C_\text{plan}} .
 $$
+
+Neither simplification holds exactly. The multiplier falls three- to
+sevenfold over a pass (§5.6), so we use the criterion as a heuristic.
 
 
 
@@ -483,6 +542,14 @@ below are therefore between schedules, not implementations.
 
 - **More updates help trie training,** and random batches with the same
   number of updates do much better still.
+- **All of the sharing, and the worst score.** pd = 1 computes each
+  distinct context once a pass, 8.90M positions in 65 steps, and scores
+  15.73 after one pass. Random batches with the same 65 steps compute
+  12.72M positions and score 12.56. Packing the trie into 65 steps of equal
+  size, still keeping all of the sharing, gives 14.01, half of pd = 1's
+  gap of 0.225 nats. Equal sizes also put several pieces of the trie into
+  each step, so this does not separate the units' sizes from what they
+  hold.
 - **Two sources of pd = 3's gap of 0.48 nats.** About 0.27 comes from the
   units' unequal sizes: random windows in batches of pd = 3's sizes score
   6.33. The rest comes from grouping each step by a shared prefix.
@@ -536,8 +603,9 @@ pd = 1 penalty, and the GRU's reading direction for the rest.
   less, whereas a suffix unit's targets all sit right after its root.
   Finer partitions cost more: grouping costs 0.150 nats after one pass at
   pd = 1 and 0.21 at pd = 3. And the cost fades with training.
-- **Two roles.** A trained model represents the suffix tree (§6.3). The
-  prefix trie is the right tree to train on for the opposite reason:
+- **Two roles.** A trained model's predictions depend mainly on the newest
+  characters of a context (§6.3), the suffix tree's side. The prefix trie
+  is the right tree to train on for the opposite reason:
   grouping by the characters that matter least keeps each step's targets
   mixed.
 
@@ -551,7 +619,7 @@ computed by schedules built and counted directly: 12.721M against 12.72M at
 
 ![Figure 4](figures/sharing_vs_steps.png)
 
-*Figure 4. Sharing kept, as a share of the full trie's saving, against optimizer steps per pass (Tiny Shakespeare, T = 16). Every schedule keeps at least the floor (§4.2). Random batches sit 4–7 points above it (§4.3), and the cost counted on built schedules (circles) matches the formula to 0.1%. Grouped schedules at 12,675 steps a pass keep far more (squares) and pay for it in step noise (§5.6). Shaded: the knee of Figure 2. Numbers in Table C3.*
+*Figure 4. Sharing kept, as a share of the full trie's saving, against optimizer steps per pass (Tiny Shakespeare, T = 16). Every schedule keeps at least the floor (§4.2). Random batches sit 4–7 points above it (§4.3), and the cost counted on built schedules (circles) matches the formula to 0.1%. Partitions keep nearly all of the sharing, counted from the trainer's own logs (diamonds: all of it at pd = 1, 99.7% at pd = 3). Packed schedules at 12,675 steps a pass keep 65–97% (squares). Both group a context's occurrences, and grouping costs step quality (§5.3, §5.6). Shaded: the knee of Figure 2. Numbers in Table C3.*
 
 Random batches sit 4–7 points above the floor, from chance clumps of rarer
 contexts. Most of what they keep comes from the few contexts seen more than
@@ -600,10 +668,11 @@ implied multipliers of 5.7, 12.5 and 22 (Figure 6).
 
 *Figure 6. Packed schedules as random batches. The curve is one pass of random windows at 12,675 steps a pass, against windows per step. Each packed schedule's square sits where its one-pass score falls on the curve, at an equivalent batch of 84 / d_eff windows; its bar spans 84 / d_eff over the multipliers measured at the weights its pass goes through (Table 1). Each square lies inside its bar. Numbers in Table C6.*
 
-- **Noise accounts for the cost.** Each implied multiplier lies inside the
-  range measured over the weights its pass goes through, and the order
-  agrees at every weight point. No second cost of grouping is needed to
-  explain the scores.
+- **The scores are consistent with the measured noise.** Each implied
+  multiplier lies inside the range measured over the weights its pass goes
+  through, and the three schedules rank the same way at every weight point.
+  These runs do not isolate other effects of grouping, so they show
+  consistency, not that noise is the whole cost.
 - **Grouping costs most early.** The multiplier falls as training proceeds.
   Even at the 16-epoch weights, keeping 65% of the saving costs 2.4 times
   the noise.
@@ -624,7 +693,7 @@ at 65, 5.18 at 1,463, and 4.83 at both 8,279 (128 windows a step) and
 random batches keep 26% to 15% of the full trie's saving, which is 12% to
 7% of the positions.
 
-By §4.5, grouping can improve on this only while
+By the heuristic of §4.5, grouping can improve on this only while
 $d_\text{eff} < C_\text{rand} / C_\text{plan}$. At 12,675 steps, keeping 65%
 of the saving computes 11.71M positions against random batches' 15.97M, so
 it pays only if $d_\text{eff} < 1.36$. The smallest multiplier we measured
@@ -703,7 +772,7 @@ counts are thin, which is an assumption rather than information.
   text itself, however, now leads the slice with 10G counts by 0.014 nats.
   At this depth the slice lacks contexts, not only targets.
 
-### 6.3 What a trained model represents
+### 6.3 What a trained model reads
 
 We probed the minibatch-trained d64/L2 model after 16 epochs.
 
@@ -718,15 +787,20 @@ We probed the minibatch-trained d64/L2 model after 16 epochs.
   random pairs). Windows that share their first 12 characters stay nearly
   as far apart as random pairs (0.796).
 - **Depth by layer.** Read through the output head (the logit lens;
-  nostalgebraist, 2020), the residual stream matches the suffix tree's
-  depth 1–2 after the first layer, depth 3 after the second layer's
-  attention, and depth 4 at the output (KL 0.107 nats, with Miller's (1955)
-  small-sample correction).
+  nostalgebraist, 2020), the residual stream is closest to the count
+  predictions of its last 1–2 characters after the first layer, its last 3
+  after the second layer's attention, and its last 4 at the output (KL
+  0.107 nats, with Miller's (1955) small-sample correction).
 - **The embedding** is an input code, not the bigram table. Decoded alone,
   it is worse than the unigram.
 
-The prefix trie is the shape of the computation; the suffix tree is the
-shape of what is learned.
+These are observations about what the model's predictions and final states
+depend on. They fit a model that has learned the suffix tree of its
+contexts to about five characters. They do not show that the model holds
+such a tree as a data structure, since ordinary short-range dependence
+would look the same in these probes. The prefix trie is the shape of the
+computation; the suffix tree describes what the trained model's
+predictions depend on.
 
 ### 6.4 Against Kneser–Ney
 
@@ -765,15 +839,24 @@ small model, not to the architecture.
    share falls as $1/T$.
 2. **Seeds.** Most comparisons use one seed. Where seeds were run, their
    spread is reported, and in places it is as large as the effect.
-3. **The equivalent-batch reading** (§5.6) matches within the measured
-   range of a multiplier that changes over a pass.
-4. **Shallow contexts.** At equal loss, trie schedules lag random batches
+3. **The noise reading.** The bound of §4.4 becomes a bound on step noise
+   only under Assumption A, which we did not test. The equivalent-batch
+   reading (§5.6) matches within the measured range of a multiplier that
+   changes over a pass, with one seed per arm. It shows the scores are
+   consistent with the measured noise, not that noise is the whole cost of
+   grouping.
+4. **Wall-clock time.** We compare positions computed, steps and scores,
+   not elapsed time. The two trainers are separate implementations (CUDA
+   and PyTorch), and ours is the slower per position, so counting positions
+   favours the trie. We made no tuned comparison of time to a given score,
+   so we claim nothing about wall-clock speed beyond these counts.
+5. **Shallow contexts.** At equal loss, trie schedules lag random batches
    only at the shortest contexts, because a unit's step gives a context the
    same weight however common it is. This accounts for about 0.03 of
    pd = 3's 0.48 nats.
-5. **Character level only.** No experiment used a subword vocabulary. A
+6. **Character level only.** No experiment used a subword vocabulary. A
    larger vocabulary makes contexts recur less often at a given depth.
-6. **Protocol.** Rolling windows give many predictions short contexts, which
+7. **Protocol.** Rolling windows give many predictions short contexts, which
    raises every score and, as §6.4 shows, can reverse a comparison with a
    count model. We report both rolling and fixed-window scores where it
    matters.
@@ -786,23 +869,27 @@ The factorization of §3 is exact, and it survives implementation: a trie
 step replayed in PyTorch reproduces the CUDA trainer's gradient, and finite
 differences match it to a ratio of 1.0000. Its three promises hold. The
 trie evaluates each context once, applies each shared backward map once,
-and its full gradient is free of sampling noise. They do not add up to
-faster training, because the sharing the trie exploits and the number of
-updates a pass makes are opposed.
+and its full gradient is free of sampling noise. In our measurements they
+did not make training more efficient, because the trie's sharing is kept
+only at the cost of step quality.
 
 A context's occurrences share computation only inside a step. With $S$
 steps a pass, every schedule keeps at least $\sum_v \max(N(v) - S, 0)$ of
 the full trie's saving, and random batches keep a predictable amount above
-that. Only the full trie keeps the whole saving, and it does so as
-full-batch gradient descent. The saving is also bounded: 47.5% of the
-positions at $T = 16$ on Tiny Shakespeare and 6% at $T = 128$. It grows
-only with the logarithm of the corpus, and for a step of fixed size not at
-all.
-Keeping more than random batches do means grouping, and grouping costs step
-noise that matches the scores. Where training works well, between 1,463 and
-8,279 steps a pass here, the trie saves 7–12% of the positions before the
-cost of building it. Trained on its own subtrees, the model's best score is
-4.764 after 625 passes, a mark minibatch training passes within two.
+that, which falls as steps are added. Partitions of the trie keep nearly
+all of it at any step count we used, and all of it at pd = 1, but they do
+so by grouping each context's occurrences into one step, and their steps
+are noisier estimates of the gradient than random batches of the same
+size. The scores of grouped schedules are consistent with the noise we
+measured; we have not shown that noise is the whole cost. The saving is
+also bounded: 47.5% of the positions at $T = 16$ on Tiny Shakespeare and 6%
+at $T = 128$. It grows only with the logarithm of the corpus, and for a
+step of fixed size not at all. Where minibatch training works well,
+between 1,463 and 8,279 steps a pass here, a trie over each random batch
+saves 7–12% of the positions, before the cost of building it; we did not
+measure what that is worth in time. Trained on its own subtrees, the
+model's best score is 4.764 after 625 passes, a mark minibatch training
+passes within two.
 
 What the trie is, then, is the data. Within the window it is a sufficient
 statistic, and its counts can be refined from a larger text, a gain that
@@ -813,44 +900,33 @@ it.
 **Prefix sharing within a step.** The systems that share prefixes in
 training today (§2) share within one optimizer step by construction: a
 preference pair, a rollout group, or one task's tree of rollouts. Their
-saving costs no updates, which is §4's result seen from the other side.
-Where the method itself needs the group in one step, as a DPO pair or a
-GRPO group does, the sharing is free. Where putting a whole tree into one
+sharing is grouping in our sense. Where the method itself needs the group
+in one step, as a DPO pair or a GRPO group does, the sharing costs nothing
+the method had not already accepted. Where putting a whole tree into one
 step is a choice, as in tree-structured fine-tuning or in packing rollouts,
-it is grouping in our sense, and by §4.4 it makes each step noisier than a
-random batch of the same size when the branches' gradients are correlated.
-Those papers report unchanged convergence, which fits a small cost at their
-scale. Our measurements come from a far smaller model and do not say how
-large the cost is there.
+§4.4 suggests it makes each step noisier than a random batch of the same
+size when the branches' gradients are correlated. Those papers report
+unchanged convergence, which fits a small cost at their scale. Our
+measurements come from a far smaller model and do not say how large the
+cost is there.
 
 **Beyond this line.** This paper closes one line of research, the prefix
 trie as a schedule for training. Several directions keep the trie at their
-center as data.
+center as data, and none of them is a finding of this paper.
 
 - **Counts as a store.** How far a much larger text's counts can go, when
-  the small trie also lacks the larger text's deep contexts (§6.2), is open.
-- **Counts as a prior.** Two follow-up projects keep a count prior built
-  from such a trie at inference and train a neural model on what it leaves
-  unexplained. One generalizes the trie's contiguous contexts to patterns
-  with gaps; its count model, which adds counts over longer units to the
-  character contexts, beats interpolated modified Kneser–Ney when both are
-  built from 50M characters of PG-19 (1.930 against 1.965 bits per
-  character). That work is in progress and will be reported separately.
-- **Building models from the tree.** A trained model represents the suffix
-  tree to about five characters (§6.3). Whether its weights can be
-  constructed from the tree rather than trained is open.
+  the small trie also lacks the larger text's deep contexts (§6.2).
+- **Counts as a prior.** A count prior built from such a trie, kept at
+  inference, with a neural model trained on what it leaves unexplained;
+  this work is in progress and will be reported separately.
+- **Building models from the tree.** Whether a model's weights can be
+  constructed from the counts of its short suffixes (§6.3) rather than
+  trained.
 - **Targets beyond the next token.** The trie holds the distribution of
-  every continuation, not only the next character. Next-character
-  distributions gained 0.025 nats (§6.2); targets for the next several
-  characters are untested.
-- **Information beyond the window.** Within the window the trie is
-  sufficient. Beyond it lie longer units, patterns with gaps, and the
-  document's own history. A model that keeps adapting to the book it is
-  reading (dynamic evaluation; Krause et al., 2018) gains more than the same
-  model adapted on another book's text: 0.02–0.04 nats per character on
-  5,000-character pieces of PG-19 and 0.10–0.14 over whole books of 300,000
-  characters, still rising at their end. These are differences between two
-  adapted runs under one fixed-window scorer, not canonical scores.
+  every continuation, not only the next character (§6.2).
+- **Information beyond the window.** Longer units, patterns with gaps, and
+  the document's own history, which dynamic evaluation (Krause et al.,
+  2018) uses by adapting the model to the text it is reading.
 
 AGPT measured what the trie is worth as a way to train. These directions
 ask what it is worth as data.
@@ -1031,14 +1107,13 @@ configurations, per-run provenance and results.
 | §5.2 | `one-pass-gap`, `gradient-population` (Experiment 8), `exact-build-speed` |
 | §5.3 | `one-pass-gap` |
 | §5.4 | `context-tree-orientation` |
-| §4, §5.5–5.7 | `sharing-vs-updates` |
+| §4, §5.5–5.7 | `sharing-vs-updates`; the partitions' units and positions (§3.4, §4.2) `one-pass-gap` (`v2_units/`) |
 | §5.1 (protocol) | `partition-depth-rerun` |
 | §5.8 | `gradient-population` (Experiments 6–8) |
 | §5.9 | `noise-cadence`, `trie-growth` |
 | §6.2 | `one-pass-gap`, `refined-trie-counts`, `doped-counts-depth16` |
 | §6.3 | `tree-in-weights` |
 | §6.4 | `kn-canonical`, `layers-per-depth`, `sampled-node-phase-rope` |
-| §8 | `dynamic-eval` |
 
 
 ## Appendix C: Numbers behind the figures
@@ -1073,6 +1148,11 @@ configurations, per-run provenance and results.
 | 8,279 | 10.7% | 14.5% | 6.9% | 51 |
 | 12,675 | 8.5% | 12.2% | 5.8% | 31 |
 | 65,000 | 1.5% | 4.8% | 2.3% | 2 |
+
+Grouped schedules in Figure 4, sharing kept: partitions at pd = 1 (65 steps
+a pass) 100% and at pd = 3 (12,675 steps) 99.7%, 23,822 positions more than
+the full trie, both from the trainer's unit logs; packed schedules at
+12,675 steps 97%, 88% and 65% (9.18M, 9.90M and 11.71M positions a pass).
 
 **Table C4.** Positions saved by window length, Tiny Shakespeare.
 
