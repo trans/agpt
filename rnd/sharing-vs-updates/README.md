@@ -46,7 +46,7 @@ headline:
   metric: fraction of the full trie's saving
   value: 0.0851
 opened: 2026-11-29
-updated: 2026-12-17
+updated: 2026-12-29
 code: main
 eval: canonical
 family: attention
@@ -342,8 +342,58 @@ below b = 5 with the 5–10 slope):
   scores may be a little high. Lower ones would make the implied deff a little higher:
   6.6 for `tq84` if b = 10 reached 5.45, still in range. One seed each.
 
+## Partition noise (slots 357 and 358, 2026-12-29)
+
+The noise penalty test measured only the packed plans. The user asked (2026-12-29) what
+holds the trainer's own partitions back: pd=1 computes every distinct context once, and pd=3
+keeps 99.7% of the sharing (the correction in section 2), yet both score far behind random
+batches with the same step counts (15.73 against 12.56 at 65 steps, 7.81 against 4.83 at
+about 12,650).
+
+- **`step_noise.py`**, extended: plans `pd1` and `pd3` (`trie_plan: pd`, one unit a step,
+  crown units included) and `pk260833x65` (one-pass-gap's equal-size packing at pd=1's 65
+  steps). Partition steps are very unequal (pd=1: 16 to 2,581,152 events; pd=3: 2 to
+  212,674), so each plan also gets `step_mse` = (1/S) sum_s |g_s - G|^2, every step counted
+  once as the optimizer sees it, and `deff_step`, its ratio to random batches with the same
+  number of steps. For equal steps `deff_step` = `deff`. Slot 357, `run_noise_partitions.sh`,
+  `step_noise_partitions.json`.
+
+  | Weights | pd=1 deff / deff_step | pk260833x65 | pd=3 deff / deff_step |
+  |---|---:|---:|---:|
+  | seed | 821 / 1,779 | 573 / 572 | 30.1 / 65.1 |
+  | 1 epoch | 42.7 / 1,060 | 57.0 / 57.3 | 15.2 / 92.0 |
+  | 4 epochs | 16.2 / 896 | 19.7 / 20.5 | 9.4 / 96.1 |
+  | 16 epochs | 7.7 / 787 | 10.2 / 10.5 | 5.9 / 88.0 |
+
+- **Training arms** (slot 358): random windows, 2 and 1 a step in 12,675 steps, four rates
+  each (`configs/rb2-*`, `rb1-*`). Rolling (fixed): b = 2: 7.236, **6.969** (6.546), 7.195,
+  8.495 at lr 0.00075, 0.0015, 0.003, 0.006; b = 1: 8.121, **7.938** (7.577), 8.337, 9.752.
+  Both best rates are interior. One seed each.
+
+What it says:
+
+- **pd=3 trains like random batches of about one window.** Its steps average 84 windows and
+  carry 65-96 times the step error of random batches of 84, the error of 0.9-1.3 windows a
+  step. Its one-pass score, 7.81, falls on the random-batch curve between b = 1 (7.94) and
+  b = 2 (6.97), at about 1.1 windows (log interpolation): an implied multiplier of about 76,
+  inside the measured range.
+- **Two causes, of similar weight.** One-pass-gap's `mbu3` (random windows in steps of
+  pd=3's sizes) scores 6.33: unequal sizes cost 0.27 of pd=3's 0.48 nats against `mb84`,
+  the prefix grouping the other 0.21. At pd=1, per event the partition is no noisier than
+  the equal-size packing (deff 7.7-821 against 10.2-573), but per step it is 3-75 times
+  noisier, because a unit of 16 events takes the same optimizer step as one of 2.58
+  million. Equal sizes recover about half of pd=1's gap (14.01 against 15.73 and 12.56),
+  though that packing also mixes pieces.
+- **Grouping by prefix is noisy with sizes equal too:** `pk260833x65` carries 10-573 times
+  random's step error.
+- **The 65-step scores rank as the step error does** (random 12.56, equal-size packing
+  14.01, pd=1 15.73). There is no random-batch curve at 65 steps to read pd=1's score
+  against, so that match is by order only.
+
 ## Not done
 
+- **Unit order at pd=1** (v2's fixed radix-id order against shuffled). At pd=3 it costs
+  0.024 nats (one-pass-gap).
 - **The split of deff.** The test measures deff, not |u_v|^2 or r separately.
 - **deff along a packed run's own trajectory** (mid-pass checkpoints), which would fix how
   to average it, and the next rate up for b = 42, 10 and 5.

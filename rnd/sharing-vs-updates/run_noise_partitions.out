@@ -1,0 +1,4 @@
+seed: B_noise 13.0 windows; deff random 1.000, pd1 820.734, pk260833x65 572.698, pd3 30.061
+cv-e1: B_noise 5632.9 windows; deff random 1.000, pd1 42.701, pk260833x65 56.972, pd3 15.212
+cv-e4: B_noise 29834.2 windows; deff random 1.000, pd1 16.228, pk260833x65 19.729, pd3 9.381
+cv-e16: B_noise 123812.8 windows; deff random 1.000, pd1 7.685, pk260833x65 10.156, pd3 5.872

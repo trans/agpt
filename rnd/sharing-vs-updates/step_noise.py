@@ -15,6 +15,15 @@ The plans are the trainer's own first pass: random windows (torch.randperm, seed
 a step: `mb84`) and `trie_plan: packed` with piece_max 84, 335, 1338 and 12,675 steps (`tq84`,
 `tq335`, `tq1338`, trie_plan_seed 1). The model is in float32.
 
+Added 2026-12-29: the trainer's partitions, `pdK` (`trie_plan: pd`, one unit a step: pd1, pd3), and
+packed plans with their own step count, `pkMxS` (pk260833x65 is one-pass-gap's equal-size packing at
+pd=1's 65 steps). Their steps are unequal, so each plan also gets `step_mse` = (1/S) sum_s |g_s - G|^2,
+every step counted once as the optimizer sees it, and `deff_step`, its ratio to random batches with
+the same number of steps (n_random S / P). For equal steps deff_step = deff.
+
+    python3 rnd/sharing-vs-updates/step_noise.py --plans random,pd1,pk260833x65,pd3 \
+        --out rnd/sharing-vs-updates/step_noise_partitions.json
+
     python3 rnd/sharing-vs-updates/step_noise.py --out rnd/sharing-vs-updates/step_noise.json
     # smoke test, CPU, a slice, with a direct two-pass check of n_p:
     python3 rnd/sharing-vs-updates/step_noise.py --out X.json --device cpu --max-chars 20000 --check
@@ -91,7 +100,13 @@ def main():
             plans[name] = dict(kind="random", perm=perm.to(device), bounds=bounds, n_steps=len(bounds) - 1,
                                desc=f"random windows, {WINDOWS} a step (mb84's first pass)")
         else:
-            exp = dict(trie_plan="packed", trie_plan_piece_max=int(name), trie_plan_steps=n_steps)
+            if name.startswith("pd"):      # the trainer's partition: one unit a step (pd1, pd3)
+                exp = dict(trie_plan="pd", trie_plan_depth=int(name[2:]))
+            elif name.startswith("pk"):    # packed with its own step count: pk260833x65
+                pm, st = name[2:].split("x")
+                exp = dict(trie_plan="packed", trie_plan_piece_max=int(pm), trie_plan_steps=int(st))
+            else:
+                exp = dict(trie_plan="packed", trie_plan_piece_max=int(name), trie_plan_steps=n_steps)
             planner = TriePlanner(exp, tokens, n_starts, T)
             plan = planner.epoch(with_cost=False)
             planner.keys = planner.unit_of_event = None  # not needed after the pass is built
@@ -100,6 +115,7 @@ def main():
                                sw_bits=torch.from_numpy(plan["sw_bits"]).to(device), desc=planner.desc)
             ev = np.asarray(plan["step_events"])
             assert int(ev.sum()) == P, (int(ev.sum()), P)
+            plans[name]["desc"] += f"; events a step {int(ev.min())}..{int(ev.max())}"
         print(f"plan {name}: {plans[name]['desc']}: {plans[name]['n_steps']} steps, "
               f"built in {time.perf_counter() - t0:.1f}s", flush=True)
 
@@ -155,11 +171,15 @@ def main():
             t0 = time.perf_counter()
             sEg = torch.zeros(n_params, dtype=torch.float64, device=device)
             sEgg = torch.zeros((), dtype=torch.float64, device=device)
+            sg = torch.zeros(n_params, dtype=torch.float64, device=device)
+            sgg = torch.zeros((), dtype=torch.float64, device=device)
             sL = torch.zeros((), dtype=torch.float64, device=device)
             sE, S, kept = 0, 0, []
             for E, lsum, g in steps(model, pl):
                 sEg += E * g
                 sEgg += E * g.dot(g)
+                sg += g
+                sgg += g.dot(g)
                 sL += lsum
                 sE += E
                 S += 1
@@ -171,7 +191,9 @@ def main():
             G = sEg / P
             G2 = G.dot(G).item()
             n_p = (sEgg.item() - P * G2) / S
-            r = dict(steps=S, mean_events=sE / S, loss=sL.item() / P, G2=G2, noise_per_event=n_p,
+            # each step counted once, as the optimizer sees it: (1/S) sum_s |g_s - G|^2
+            mse = (sgg.item() - 2 * G.dot(sg).item() + S * G2) / S
+            r = dict(steps=S, mean_events=sE / S, loss=sL.item() / P, G2=G2, noise_per_event=n_p, step_mse=mse,
                      seconds=time.perf_counter() - t0, G=G.cpu())
             if args.check:
                 Gc = G.cpu()
@@ -190,6 +212,8 @@ def main():
             if ref is not None:
                 r["G_rel_diff_vs_random"] = ((G - G_ref).norm() / G_ref.norm()).item()
                 r["deff"] = r["noise_per_event"] / ref["noise_per_event"]
+                # against random batches with this plan's step count (their step error is n_random S / P)
+                r["deff_step"] = r["step_mse"] / (ref["noise_per_event"] * r["steps"] / P)
             point["plans"][name] = r
         if ref is not None:
             bn = ref["noise_per_event"] / (T * ref["G2"])  # windows

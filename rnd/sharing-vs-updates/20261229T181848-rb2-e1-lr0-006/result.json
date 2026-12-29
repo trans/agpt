@@ -1,0 +1,34 @@
+{
+  "run_id": "20261229T181848-rb2-e1-lr0-006",
+  "experiment": "sharing-vs-updates",
+  "wall_seconds": 64.375845038,
+  "train_wall_seconds": 44.006545421,
+  "convert_wall_seconds": 3.4213523710000002,
+  "eval_wall_seconds": 13.460554976,
+  "started_utc": "2026-12-29T18:18:48Z",
+  "ended_utc": "2026-12-29T18:19:53Z",
+  "trainer": "src/tools/agpt_minibatch_train.py",
+  "evaluator": "lm-evaluation-harness via agpt_lm_eval.py",
+  "eval": {
+    "split": "multi-chunk-heldout",
+    "source_path": null,
+    "source_sha256": null,
+    "chunks_dir": "data/.splits/4fa9aec1db6b3aea/heldout_chunks",
+    "benchmark": null,
+    "task_name": "rb2-e1-lr0-006_holdout"
+  },
+  "metrics": {
+    "lm_eval_rolling_word_perplexity": 120070.92487370466,
+    "lm_eval_rolling_byte_perplexity": 8.495040651425962,
+    "lm_eval_rolling_bits_per_byte": 3.0866208511729236,
+    "agpt_fixed_token_perplexity": 8.22006967036008
+  },
+  "checkpoint_sha": "fb2857d10d6dcc568b11ab1af775961f7c74f3ea1e134f049686ad1630628673",
+  "checkpoint_results": null,
+  "experimental_used": {
+    "src/tools/agpt_minibatch_train.py": [
+      "device",
+      "step_events_file"
+    ]
+  }
+}

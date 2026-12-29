@@ -15,7 +15,11 @@ D = Path(__file__).resolve().parent
 STEPS = 12675
 T = 16
 GRID = {42: [0.0015, 0.003, 0.006], 21: [0.0015, 0.003, 0.006],
-        10: [0.00075, 0.0015, 0.003], 5: [0.00075, 0.0015, 0.003]}
+        10: [0.00075, 0.0015, 0.003], 5: [0.00075, 0.0015, 0.003],
+        # 2026-12-29: pd=3's steps carry 65-96 times random's step error (step_noise_partitions.json),
+        # the noise of about one window a step. b = 10 and 5 had their best score at the highest
+        # rate tried, so these go one rate higher.
+        2: [0.00075, 0.0015, 0.003, 0.006], 1: [0.00075, 0.0015, 0.003, 0.006]}
 
 CONFIG = """---
 description: "sharing-vs-updates, noise penalty test: random windows, {b} a step in 12,675 steps (step_events_file), lr {lr} warmup-cosine per step"
