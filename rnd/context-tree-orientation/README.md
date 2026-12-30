@@ -19,7 +19,7 @@ answer: >-
   eval). Prefix units trail random windows in batches of their sizes by up to 0.28 nats in the
   first four passes and are level with them from pass 16.
 opened: 2026-10-03
-updated: 2026-11-17
+updated: 2026-12-29
 code: main
 eval: canonical
 family: attention
@@ -545,7 +545,7 @@ of how much each could change the reading:
 |---|---|---|
 | 1 | Seeds | Attention: two order seeds per arm at 0.003. They differ by up to 0.09 nats (first), 0.06 (window) and 0.18 (last, early passes), against a suffix gap of 0.6–0.9 nats. GRU cells: still one seed each, except fwd/first. |
 | 2 | Attention f_θ | **Done (2026-11-17), holds.** Suffix-tree units cost the d64/L2 attention model 0.91 nats after one pass and 0.59 after 16; prefix units are level with size-matched random windows from pass 16 (Attention grouping control, above). |
-| 3 | v2's fixed unit order | Measured at pd=3 only (`rnd/one-pass-gap`, follow-up 1): radix-id order 8.00 against shuffled 7.81 after one pass, 0.024 nats. Not measured at pd=1. |
+| 3 | v2's fixed unit order | Measured at pd=3 only (`rnd/one-pass-gap`, follow-up 1): radix-id order 8.00 against shuffled 7.81 after one pass, 0.024 nats. At pd=1 (`rnd/one-pass-gap`, follow-up 8, 2026-12-29): after one pass two shuffles land 0.040 nats below and 0.054 above the fixed order, inside the seed spread; over 8 passes shuffling gains 0.020–0.060. |
 | 4 | Depth 16, pd=2/3, cosine | Depth 16: done with attention (above). pd=3 prefix units with attention trail size-matched random batches by 0.21 nats after one pass (`rnd/one-pass-gap`). Suffix units at pd=2/3 not run. Cosine: the attention control's 16-pass check (above). |
 | 5 | Canonical eval | Done for the attention control (`bin/agpt_experiment`, rolling byte PPL). The GRU numbers remain diagnostic. |
 | 6 | Interference between unit steps | Not measured. |

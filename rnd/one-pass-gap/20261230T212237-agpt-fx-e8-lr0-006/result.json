@@ -1,0 +1,33 @@
+{
+  "run_id": "20261230T212237-agpt-fx-e8-lr0-006",
+  "experiment": "one-pass-gap",
+  "wall_seconds": 77.628689556,
+  "train_wall_seconds": 56.033106025,
+  "convert_wall_seconds": 3.549337418,
+  "eval_wall_seconds": 13.865687879,
+  "started_utc": "2026-12-30T21:22:37Z",
+  "ended_utc": "2026-12-30T21:23:55Z",
+  "trainer": "v2",
+  "evaluator": "lm-evaluation-harness via agpt_lm_eval.py",
+  "eval": {
+    "split": "multi-chunk-heldout",
+    "source_path": null,
+    "source_sha256": null,
+    "chunks_dir": "data/.splits/4fa9aec1db6b3aea/heldout_chunks",
+    "benchmark": null,
+    "task_name": "agpt-fx-e8-lr0-006_holdout"
+  },
+  "metrics": {
+    "lm_eval_rolling_word_perplexity": 134847.3600257197,
+    "lm_eval_rolling_byte_perplexity": 8.677323999975318,
+    "lm_eval_rolling_bits_per_byte": 3.117250198522625,
+    "agpt_fixed_token_perplexity": 8.39924368641267
+  },
+  "checkpoint_sha": "ec4318f07c18398ed920a040a733cc3d62e8476873b3fabd358022b7b72bb8e8",
+  "checkpoint_results": null,
+  "experimental_used": {
+    "v2": [
+      "anc_grad_exact"
+    ]
+  }
+}

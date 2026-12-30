@@ -48,7 +48,7 @@ answer: >-
   model moves a lot in a pass, so their mean points uphill at the current weights on half the
   steps. One seed; 221 runs.
 opened: 2026-11-14
-updated: 2026-11-16
+updated: 2026-12-29
 code: main
 eval: canonical
 family: attention
@@ -1015,6 +1015,31 @@ In the SAG run, the one unit computed fresh at each step has a cosine of
   mean few updates, so follow-up 6's trade-off stands. pd=2 and pd=3 were
   not run: their tables are larger, and their stored gradients are just
   as stale, a pass of training each.
+
+## Follow-up 8: unit order at pd=1 (2026-12-29)
+
+The user asked for it on 2026-11-17 (context-tree-orientation's check 3) and again on
+2026-12-29. v2 visits pd=1's 65 units in the same radix-id order every pass unless
+`experimental.unit_order_seed` is set; no pd=1 run had set it. Slot 359 (21:20 UTC),
+`run_unit_order.sh`, output `grid_unit_order.out`, 24 runs: `agpt-uo1-*` (shuffled each
+pass, seed 1, the main grid's 16 configs), `agpt-uo2-*` (seed 2) and `agpt-fx-*` (fixed
+order again, with the current build) at each pass count's best fixed-order rate. Rolling
+(fixed-token) byte perplexity:
+
+| Passes (lr) | Fixed, 2026-11-14 | Fixed, rerun | Shuffled, seed 1 | Shuffled, seed 2 | Seed 1, best rate |
+|---|---:|---:|---:|---:|---:|
+| 1 (0.012) | 15.734 | 15.719 (15.650) | 15.099 (14.992) | 16.588 (16.461) | 15.099 |
+| 2 (0.012) | 12.307 | 12.260 (12.105) | 12.589 (12.503) | 12.846 (12.810) | 12.023 at 0.006 |
+| 4 (0.006) | 10.335 | 10.286 (10.177) | 9.989 (9.789) | 10.247 (10.079) | 9.989 |
+| 8 (0.006) | 8.710 | 8.677 (8.399) | 8.174 (7.826) | 8.502 (8.166) | 8.174 |
+
+- **The build did not move the fixed-order scores** (within 0.005 nats).
+- **After one pass the order is inside the seed spread.** The two shuffles land 0.040 nats
+  below and 0.054 above the fixed order, 0.094 apart. The 0.225 nats to random batches of
+  the same 65 steps (12.56) is not the order.
+- **Over 4 and 8 passes shuffling helps a little:** 0.004 to 0.029 nats at 4 passes, 0.020
+  to 0.060 at 8, both seeds on the same side. A fixed order ends every pass on the same
+  units.
 
 ## Caveats
 
