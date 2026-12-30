@@ -2,7 +2,7 @@
 
 **Thomas Sawyer** &nbsp; `transfire@gmail.com`
 
-*Draft of the final version, 2026-12-16, revised 2026-12-17. It supersedes the preprint v1.0
+*Draft of the final version, 2026-12-16, revised 2026-12-29. It supersedes the preprint v1.0
 (2026-04-19), whose empirical section was withdrawn. The rough drafting
 document is `docs/paper.md`.*
 *Code and experiment record: https://github.com/trans/agpt*
@@ -28,11 +28,13 @@ the least sharing any schedule of $S$ steps keeps and the sharing random
 batches keep. The random-batch formula predicts measured costs to 0.1%, and
 the sharing it gives falls as steps are added. Partitions of the trie keep
 nearly all of the sharing (all of it in 65 steps a pass, 99.7% in 12,675),
-but only by grouping a context's occurrences into the same step. Grouped
-schedules carry 2.4 to 37 times the gradient noise of random batches of the
-same size, and their one-pass scores are consistent with random batches
-that many times smaller. The trade-off is between sharing and the quality
-of each step. Where minibatch training works well, random batches keep
+but only by grouping a context's occurrences into the same step, in steps
+of very unequal size. Measured directly at 12,675 steps a pass, the steps
+of grouped schedules carry 2.4 to 96 times the gradient error of random
+batches, and they score like random batches that many times smaller: a
+partition with 12,675 steps of 84 windows on average trains like random
+batches of one window. Sharing is opposed to the number of well-mixed
+updates. Where minibatch training works well, random batches keep
 7–12% of the positions. What remains is the trie as data. It is a
 sufficient statistic of the window objective, and counts taken from a
 larger text improve it by about 0.05 nats. A trained model's predictions,
@@ -71,9 +73,11 @@ counts where minibatch training works well, 7–12% of the positions, and
 less with every step added. Partitions of the trie keep nearly all of it at
 any step count we used: a partition by the first character keeps all of it
 in 65 steps a pass. They do so by grouping a context's occurrences, with
-its extensions, into the same step, and a grouped step is a noisier
-estimate of the gradient than a random batch of the same size. The
-trade-off is between sharing and the quality of each step.
+its extensions, into the same step, and the steps differ in size by
+orders of magnitude. Such a step is a far noisier estimate of the gradient
+than a random batch: at 12,675 steps a pass we measure 65 to 96 times the
+error, and the partition's score is that of random batches of about one
+window. The trade-off is between sharing and the quality of each step.
 
 What remains is the trie as data. Within a window the objective depends on
 the corpus only through the trie's counts, and those counts can be improved
@@ -98,9 +102,9 @@ same contexts.
    grow with the corpus at all (§5.5).
 4. A bound on how unevenly grouping spreads a context's copies over steps,
    which bounds the added step noise under a stated assumption, and a
-   measurement of that noise: grouped schedules' one-pass scores are
-   consistent with random batches $d_\text{eff}$ times smaller (§4.4,
-   §5.6).
+   measurement of that noise for packed schedules and for the trainer's
+   own partitions: their one-pass scores are those of random batches with
+   the same measured step error (§4.4, §5.6).
 5. The choice of tree for partitioned training. Units of the prefix trie
    group contexts by their least predictive character, while units of the
    suffix tree are batches sorted by target and cost 0.6–0.9 nats (§5.4).
@@ -666,7 +670,7 @@ implied multipliers of 5.7, 12.5 and 22 (Figure 6).
 
 ![Figure 6](figures/equivalent_batch.png)
 
-*Figure 6. Packed schedules as random batches. The curve is one pass of random windows at 12,675 steps a pass, against windows per step. Each packed schedule's square sits where its one-pass score falls on the curve, at an equivalent batch of 84 / d_eff windows; its bar spans 84 / d_eff over the multipliers measured at the weights its pass goes through (Table 1). Each square lies inside its bar. Numbers in Table C6.*
+*Figure 6. Grouped schedules as random batches. The curve is one pass of random windows at 12,675 steps a pass, against windows per step. Each grouped schedule's mark sits where its one-pass score falls on the curve, at an equivalent batch of 84 windows divided by its implied multiplier; its bar spans 84 divided by the step error measured at the weights its pass goes through (Tables 1 and 2). Squares: packed schedules. Diamond: the partition at pd = 3. Each mark lies inside its bar. Numbers in Table C6.*
 
 - **The scores are consistent with the measured noise.** Each implied
   multiplier lies inside the range measured over the weights its pass goes
@@ -680,6 +684,41 @@ implied multipliers of 5.7, 12.5 and 22 (Figure 6).
   decimal. The multiplier changes three- to sevenfold over a pass, and the
   test does not say how to average it. Three of the small-batch arms had
   their best score at the highest learning rate tried. One seed each.
+
+**The trainer's partitions.** The same measurement on the partitions of
+§3.4 needs one change. Their steps are unequal (2 to 212,674 predictions at
+pd = 3, 16 to 2.58 million at pd = 1), and the optimizer takes one step for
+each, whatever its size. Beside $d_\text{eff}$ we therefore report the
+**step error**, $\frac{1}{S} \sum_s |g_s - G|^2$ with every step counted
+once, as a multiple of that of random batches with the same number of
+steps. For equal steps the two agree.
+
+**Table 2.** Step error of partitions, as a multiple of random batches with
+the same number of steps ($d_\text{eff}$ in parentheses).
+
+| Weights | pd = 1 (65 steps) | equal-size packing (65 steps) | pd = 3 (12,675 steps) |
+|---|---:|---:|---:|
+| initial | 1,779 (821) | 572 (573) | 65.1 (30.1) |
+| after 1 epoch | 1,060 (42.7) | 57.3 (57.0) | 92.0 (15.2) |
+| after 4 epochs | 896 (16.2) | 20.5 (19.7) | 96.1 (9.4) |
+| after 16 epochs | 787 (7.7) | 10.5 (10.2) | 88.0 (5.9) |
+
+- **pd = 3 trains like random batches of one window.** Its steps average 84
+  windows and carry 65 to 96 times the step error of random batches of 84,
+  the error of 0.9 to 1.3 windows a step. Random windows at 12,675 steps a
+  pass score 6.969 with 2 windows a step and 7.938 with 1 (best of four
+  learning rates). pd = 3's one-pass score, 7.81, falls on that curve at
+  about 1.1 windows: an implied multiplier of about 76, inside the measured
+  range.
+- **Two sources, of similar weight.** Per prediction, pd = 1 is no noisier
+  than the equal-size packing, but per step it is 3 to 75 times noisier: a
+  unit of 16 predictions takes the same optimizer step as one of 2.58
+  million. Grouping by prefix is noisy with sizes equal as well (10 to 572
+  times). This agrees with the scores of §5.3, where the units' sizes
+  account for about half of each partition's gap.
+- **At 65 steps the scores rank as the step error does** (random batches
+  12.56, the equal-size packing 14.01, pd = 1 15.73). We have no
+  random-batch curve at 65 steps to read pd = 1's score against.
 
 This is where the third promise of §3.3 stops. The full trie's gradient is
 exact, but a subtrie's step is a noisier estimate of the full gradient than
@@ -842,9 +881,10 @@ small model, not to the architecture.
 3. **The noise reading.** The bound of §4.4 becomes a bound on step noise
    only under Assumption A, which we did not test. The equivalent-batch
    reading (§5.6) matches within the measured range of a multiplier that
-   changes over a pass, with one seed per arm. It shows the scores are
-   consistent with the measured noise, not that noise is the whole cost of
-   grouping.
+   changes over a pass, with one seed per arm. The same holds for the
+   partition at pd = 3, and at pd = 1 the match is by rank only. The scores
+   are those the measured noise predicts; these runs do not isolate other
+   effects of grouping.
 4. **Wall-clock time.** We compare positions computed, steps and scores,
    not elapsed time. The two trainers are separate implementations (CUDA
    and PyTorch), and ours is the slower per position, so counting positions
@@ -878,10 +918,12 @@ steps a pass, every schedule keeps at least $\sum_v \max(N(v) - S, 0)$ of
 the full trie's saving, and random batches keep a predictable amount above
 that, which falls as steps are added. Partitions of the trie keep nearly
 all of it at any step count we used, and all of it at pd = 1, but they do
-so by grouping each context's occurrences into one step, and their steps
-are noisier estimates of the gradient than random batches of the same
-size. The scores of grouped schedules are consistent with the noise we
-measured; we have not shown that noise is the whole cost. The saving is
+so by grouping each context's occurrences into one step, in steps whose
+sizes differ by orders of magnitude, and their steps are far noisier
+estimates of the gradient than random batches. A partition's 12,675 steps
+of 84 windows on average carry the error, and reach the score, of random
+batches of one window. Sharing is opposed to the number of well-mixed
+updates. The saving is
 also bounded: 47.5% of the positions at $T = 16$ on Tiny Shakespeare and 6%
 at $T = 128$. It grows only with the logarithm of the corpus, and for a
 step of fixed size not at all. Where minibatch training works well,
@@ -1172,10 +1214,15 @@ PG-19 split.
 | Random batches of 84 windows, $T = 16$ | 6.3% | 6.3% | 6.4% | 6.3% |
 | Windows whose first 24 characters occur elsewhere | 1% | 2% | 1% | 2% |
 
-**Table C6.** Packed schedules as equivalent random batches.
+**Table C6.** Packed schedules and pd = 3 as equivalent random batches.
 
 | Schedule | One-pass score | Equivalent windows a step | Implied $d_\text{eff}$ |
 |---|---:|---:|---:|
 | 65% kept | 5.387 | 14.8 | 5.7 |
 | 88% kept | 5.864 | 6.7 | 12.5 |
 | 97% kept | 6.341 | 3.8 | 22 |
+| pd = 3 | 7.81 | 1.1 | 76 |
+
+Random windows at 12,675 steps a pass, best learning rate: 4.827, 4.997,
+5.253, 5.534, 6.107, 6.969 and 7.938 with 84, 42, 21, 10, 5, 2 and 1
+windows a step.

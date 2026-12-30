@@ -15,7 +15,8 @@ Sources, by figure:
                         partitions' positions from its v2_units logs
   5 sharing_by_T_corpus rnd/sharing-vs-updates/depth_t128.json and corpus_size.json
   6 equivalent_batch    rnd/sharing-vs-updates README (random windows' scores) and
-                        step_noise.json (d_eff); packed plans' scores from rnd/one-pass-gap
+                        step_noise.json (d_eff); packed plans' scores from rnd/one-pass-gap;
+                        pd = 3's step error from step_noise_partitions.json
   7 model_reads_suffix  rnd/tree-in-weights/probe.json
 """
 import json
@@ -235,7 +236,7 @@ def fig_sharing_by_T_corpus():
 
 # ---------------------------------------------------------------- Figure 6
 def fig_equivalent_batch():
-    rnd_ = [(5, 6.107), (10, 5.534), (21, 5.253), (42, 4.997), (84, 4.827)]
+    rnd_ = [(1, 7.938), (2, 6.969), (5, 6.107), (10, 5.534), (21, 5.253), (42, 4.997), (84, 4.827)]
     noise = json.loads((RND / "sharing-vs-updates/step_noise.json").read_text())["points"]
     plans = [("84", "65% kept", 5.387, 14.8), ("335", "88% kept", 5.864, 6.7), ("1338", "97% kept", 6.341, 3.8)]
     fig, ax = plt.subplots(figsize=ONE)
@@ -248,13 +249,21 @@ def fig_equivalent_batch():
         ax.plot([b], [score], ls="none", marker="s", color=TRIE, mec="white", mew=1.0, ms=6,
                 label="packed schedules" if i == 0 else None)
         label(ax, hi, score, name, xytext=(5, -3), textcoords="offset points")
+    # the trainer's partition at pd = 3: step error against random batches of the same step count
+    part = json.loads((RND / "sharing-vs-updates/step_noise_partitions.json").read_text())["points"]
+    d = [part[w]["plans"]["pd3"]["deff_step"] for w in ("seed", "cv-e1", "cv-e4", "cv-e16")]
+    lo, hi, score, b = 84 / max(d), 84 / min(d), 7.81, 1.1
+    ax.plot([lo, hi], [score, score], color=TRIE, lw=1.2, solid_capstyle="butt")
+    ax.plot([lo, hi], [score, score], ls="none", marker="|", color=TRIE, ms=6)
+    ax.plot([b], [score], ls="none", marker="D", color=TRIE, mec="white", mew=1.0, ms=6, label="partition, pd = 3")
+    label(ax, hi, score, "99.7% kept", xytext=(5, -3), textcoords="offset points")
     ax.set_xscale("log"), ax.set_yscale("log")
-    plain_log_axis(ax, "x", [2, 5, 10, 20, 50, 100])
-    plain_log_axis(ax, "y", [4.8, 5.0, 5.5, 6.0, 6.5], "{:.1f}")
-    ax.set_xlim(1.8, 120), ax.set_ylim(4.7, 6.6)
-    ax.set_xlabel("windows per step (random), or 84 / d_eff (packed)")
+    plain_log_axis(ax, "x", [1, 2, 5, 10, 20, 50, 100])
+    plain_log_axis(ax, "y", [5, 6, 7, 8], "{:.0f}")
+    ax.set_xlim(0.7, 120), ax.set_ylim(4.6, 8.6)
+    ax.set_xlabel("windows per step (random), or 84 / step error (grouped)")
     ax.set_ylabel("byte perplexity after one pass")
-    ax.legend(loc="lower left")
+    ax.legend(loc="upper right")
     save(fig, "equivalent_batch")
 
 
