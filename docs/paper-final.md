@@ -557,6 +557,11 @@ below are therefore between schedules, not implementations.
 - **Two sources of pd = 3's gap of 0.48 nats.** About 0.27 comes from the
   units' unequal sizes: random windows in batches of pd = 3's sizes score
   6.33. The rest comes from grouping each step by a shared prefix.
+- **The order of the units is not the cause.** At pd = 1, two runs with
+  the units shuffled each pass land 0.040 nats below and 0.054 above the
+  trainer's fixed order after one pass, inside the spread between the two
+  shuffles, against 0.225 nats to random batches. Over 8 passes shuffling
+  gains 0.02 to 0.06 nats. At pd = 3 it gains 0.024 after one pass.
 - **Over many passes the gap narrows but does not close.** The trie
   trainer's best is 4.764, after 625 passes at pd = 1. Minibatch training
   passes that within two passes (4.66).
