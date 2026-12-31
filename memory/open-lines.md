@@ -1,6 +1,6 @@
 # Open lines of research
 
-*Updated 2026-12-16*
+*Updated 2026-12-30*
 
 Each line has a state, where its plan lives, and what it needs next.
 
@@ -21,18 +21,11 @@ Attention grouping control; Proviso status table).
   passes 1–4 and are level from pass 16 (constant rate and cosine). So the
   user's suspicion that the prefix grouping costs something holds early in
   training (one-pass training's regime) and fades, as for the GRU.
-- **Next (the user asked for it on 2026-11-17, when there is a chance): check 3,
-  v2's fixed unit order at pd=1.** No v2 run at pd=1 has ever had
-  `experimental.unit_order_seed` set. The fixed-order arm already exists: the
-  `rnd/one-pass-gap` grid `agpt-e{1,2,4,8}-lr{0.003..0.024}` (v2's radix-id
-  order, warmup-cosine per step, 1 pass 15.734 at 0.012). The new arm is the
-  same configs with `unit_order_seed: 1`, plus seed 2 at the best rates: about
-  20 short runs, a few GPU minutes in a slot. It says how much of AGPT pd=1's
-  early cost (0.150 nats against size-matched random batches after one pass)
-  comes from the order rather than the grouping. Expect it to be small: at
-  pd=3 the order cost 0.024 nats.
-- **Proviso checks still open:** GRU seeds (check 1); v2's fixed unit order at
-  pd=1 (check 3; at pd=3 it costs 0.024 nats after one pass); suffix units at
+- **Check 3, v2's fixed unit order at pd=1: Done 2026-12-29** (agpt `9a0985d`,
+  `rnd/one-pass-gap` follow-up 8, slot 359, 24 runs). After one pass two shuffles land
+  0.040 nats below and 0.054 above the fixed order, inside the seed spread, so the 0.225
+  nats to random batches is not the order. Over 8 passes shuffling gains 0.020-0.060.
+- **Proviso checks still open:** GRU seeds (check 1); suffix units at
   pd=2/3 (check 4); interference between unit steps (check 6). The suffix arm's
   best rate at 16 passes was the grid's bottom (0.0015).
 - **Open puzzle from the GRU control:** shuffled minibatches at a constant 3e-3
@@ -288,6 +281,16 @@ mobius refines a small corpus's counts with a larger corpus's. Record:
   in Intake. Partitions keep nearly all of the sharing (pd=1 100%, pd=3 99.7%, from v2's unit
   logs), so the thesis is now a trade-off between sharing and step quality, not "only the
   full trie keeps all the sharing". Speed, noise and suffix-tree claims are narrowed.
+  **Partition noise, 2026-12-29** (the user: "I am not sure we yet understand the issue";
+  agpt `06eb2d1`, paper `287cbee`, pushed): the November noise test covered only packed
+  plans, so `step_noise.py` was run on the trainer's partitions. pd=3's steps carry 65-96
+  times the step error of random batches with the same step count and score (7.81) like
+  random batches of one window (7.94; 6.97 at two). Unequal unit sizes and the prefix
+  grouping are of similar weight (sizes 0.27 of pd=3's 0.48 nats, from `mbu3`). pd=1 is
+  787-1,779 times, by rank only (no random curve at 65 steps). The paper's thesis sentence:
+  "Sharing is opposed to the number of well-mixed updates." Not in the paper: the unit-order
+  result, and the line N(N-1)/(N+S-1) (the most sharing a context keeps at random-level
+  evenness, derived from the section 4.4 bound, unchecked).
   Print builds go to Outtake/paper-final-<hash>.pdf. Working draft in agpt
   `ce4139d`:
   - a new §11 Empirical Findings drawn from the record;
